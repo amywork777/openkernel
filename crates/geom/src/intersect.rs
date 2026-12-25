@@ -136,7 +136,10 @@ pub fn intersect_curve_surface(
     // between two samples the curve goes little further than the chord.
     let reach = |a: f64, b: f64| 2.0 * curve.point(a).distance(curve.point(b));
     let Some(spline) = curve.spline() else {
-        return roots(&f, &reach, span, 64, tolerance);
+        let mut found = roots(&f, &reach, span, 64, tolerance);
+        touches_at_rims(curve, span, surface, tolerance, &mut found.parameters);
+        (found.parameters).dedup_by(|b, a| (*b - *a).abs() <= 1e-12 * (1.0 + a.abs()));
+        return found;
     };
     // A B-curve is searched one knot span at a time, however short: the
     // curve itself, or the 2D curve of a curve drawn in a surface.
@@ -160,11 +163,117 @@ pub fn intersect_curve_surface(
     if lies_on {
         parameters.clear();
     }
+    touches_at_rims(curve, span, surface, tolerance, &mut parameters);
     parameters.dedup_by(|b, a| (*b - *a).abs() <= 1e-12 * (1.0 + a.abs()));
     CurveMeeting {
         parameters,
         lies_on,
     }
+}
+
+/// Puts each place where a curve touches a spline surface at the
+/// surface's edge, if the edge is where it touches.
+///
+/// From the distance alone a touch is found no nearer than the stretch of
+/// the curve that is in the surface as nearly as is known, and that
+/// stretch is as long as the square root of what rounding leaves of a
+/// zero. Where an edge of the surface crosses the curve within the stretch
+/// the surface stops, and the touch is there: the nearest approach of the
+/// curve to the edge, which is a crossing of two curves and is found to
+/// rounding. The edge of a blend's face lies in the face it runs into, and
+/// every edge of that face which crosses it touches the blend's face so.
+fn touches_at_rims(
+    curve: &Curve,
+    span: Interval,
+    surface: &Surface,
+    tolerance: f64,
+    parameters: &mut [f64],
+) {
+    /// Sines of the angle between curve and surface below this are those
+    /// of a curve that touches.
+    const GRAZING: f64 = 1e-6;
+    let Surface::Nurbs(spline) = surface else {
+        return;
+    };
+    let known = 0.01 * tolerance;
+    let on = |x: f64| surface.signed_distance(curve.point(x)).abs() <= known;
+    let (periodic, closed) = (spline.is_periodic(), spline.is_closed());
+    let mut rims: Option<Vec<(Curve, Interval)>> = None;
+    for t in parameters.iter_mut() {
+        let here = curve.derivs(*t);
+        let (Some(along), Some(normal)) = (here.d1.normalized(), surface.normal_near(here.point))
+        else {
+            continue;
+        };
+        if normal.dot(along).abs() > GRAZING {
+            continue;
+        }
+        let rims = rims.get_or_insert_with(|| {
+            let (u, v) = (spline.u_domain(), spline.v_domain());
+            [
+                (true, v.low),
+                (true, v.high),
+                (false, u.low),
+                (false, u.high),
+            ]
+            .into_iter()
+            .filter(|&(along_u, _)| {
+                // An edge along `u` is an end of `v`, where the
+                // surface stops only if it does not come round.
+                if along_u {
+                    !(periodic.1 || closed.1)
+                } else {
+                    !(periodic.0 || closed.0)
+                }
+            })
+            .filter_map(|(along_u, at)| {
+                let rim = spline.iso_curve(along_u, at).ok()?;
+                let domain = rim.domain();
+                Some((Curve::Nurbs(rim), domain))
+            })
+            .collect()
+        });
+        let mut best: Option<f64> = None;
+        for (rim, domain) in rims.iter() {
+            let (mut x, mut s) = (*t, rim.parameter_of(here.point));
+            s = s.clamp(domain.low, domain.high);
+            let mut crosses = false;
+            for _ in 0..20 {
+                // The step that brings the two nearest each other, with
+                // each taken as straight.
+                let (c, r) = (curve.derivs(x), rim.derivs(s));
+                let apart = c.point - r.point;
+                let (a, b, d) = (c.d1.dot(c.d1), -c.d1.dot(r.d1), r.d1.dot(r.d1));
+                let det = a * d - b * b;
+                if det.is_nan() || det <= 1e-12 * a * d {
+                    // They run the same way, and cross nowhere.
+                    crosses = false;
+                    break;
+                }
+                let (g, h) = (apart.dot(c.d1), -apart.dot(r.d1));
+                let to = (
+                    (x + (b * h - d * g) / det).clamp(span.low, span.high),
+                    (s + (b * g - a * h) / det).clamp(domain.low, domain.high),
+                );
+                let moved = (to.0 - x).abs() * a.sqrt() + (to.1 - s).abs() * d.sqrt();
+                (x, s) = to;
+                if moved <= 4.0 * f64::EPSILON * (1.0 + c.point.norm()) {
+                    crosses = true;
+                    break;
+                }
+            }
+            let there = crosses
+                && curve.point(x).distance(rim.point(s)) <= known
+                && (0..=4).all(|i| on(*t + (x - *t) * i as f64 / 4.0));
+            if there && best.map_or(true, |held| (x - *t).abs() < (held - *t).abs()) {
+                best = Some(x);
+            }
+        }
+        if let Some(x) = best {
+            *t = x;
+        }
+    }
+    parameters.sort_by(f64::total_cmp);
 }
 
 impl Curve {
@@ -674,7 +783,9 @@ fn line_ring(line: &Line, torus: &crate::Torus, span: Interval, tolerance: f64) 
 /// The zeros of `f` over `span`, from `samples` equal steps: crossings by
 /// bracketing, and touches by following each dip towards zero. `reach`
 /// bounds how much `f` can change between two parameters, so a dip that
-/// cannot get to zero is not followed.
+/// cannot get to zero is not followed. A crossing between an end of the
+/// span and the sample next to it is put at the end when `f` is within a
+/// hundredth of `tolerance` of zero there.
 fn roots(
     f: &dyn Fn(f64) -> f64,
     reach: &dyn Fn(f64, f64) -> f64,
@@ -690,13 +801,26 @@ fn roots(
             lies_on: true,
         };
     }
+    // An end of the span where `f` is nothing as nearly as it is known is
+    // a zero there, whichever side rounding puts it on. Where `f` only
+    // touches zero at the end, as the distance of a curve from a face it
+    // runs into smoothly does, the rounding of that zero to the far side
+    // would put a crossing short of the end, by the square root of the
+    // rounding, that is not there.
+    let known = 0.01 * tolerance;
     let mut parameters: Vec<f64> = Vec::new();
     for i in 0..samples {
         let (a, b) = (values[i], values[i + 1]);
         if a == 0.0 {
             parameters.push(at(i));
         } else if a * b < 0.0 {
-            parameters.push(bracketed(f, at(i), at(i + 1), a, b));
+            parameters.push(if i == 0 && a.abs() <= known {
+                at(0)
+            } else if i + 1 == samples && b.abs() <= known {
+                at(samples)
+            } else {
+                bracketed(f, at(i), at(i + 1), a, b)
+            });
         }
         // A dip towards zero with no change of sign: a touch, or two
         // crossings between samples.
@@ -1061,17 +1185,22 @@ fn iso_sections(plane: &Plane, surface: &NurbsSurface, tolerance: f64) -> Option
                 });
             } else {
                 // An end of the surface is in the plane only if it is
-                // there exactly, or the surface crosses just before it.
+                // there as nearly as a height is known, or the surface
+                // crosses just before it. Which side of the plane so small
+                // a height is on is not known: where the surface touches
+                // the plane along its end, the rounding of a zero to the
+                // far side would put a crossing short of the end, by the
+                // square root of the rounding, that is not there.
                 for (at_end, inside, there) in
                     [(start, b, first > 0), (end, a, last + 1 < samples.len())]
                 {
                     if !there {
                         continue;
                     }
-                    found.push(if at_end.1 * inside.1 < 0.0 {
-                        bracketed(&value, at_end.0, inside.0, at_end.1, inside.1)
-                    } else if at_end.1 == 0.0 {
+                    found.push(if at_end.1.abs() <= exact {
                         at_end.0
+                    } else if at_end.1 * inside.1 < 0.0 {
+                        bracketed(&value, at_end.0, inside.0, at_end.1, inside.1)
                     } else {
                         return None;
                     });
@@ -1470,7 +1599,9 @@ const COS_TURN: f64 = 0.995;
 /// Points on the curves are found first: the signed distance from `b` is
 /// sampled over the window, a change of sign along a grid line gives a
 /// point, and cells that could hide a loop smaller than themselves are
-/// quartered until it shows. Each curve is then followed from a point on it
+/// quartered until it shows. A side of the window along which the surfaces
+/// touch is in `b` without crossing it, and its samples are taken to be on
+/// neither side. Each curve is then followed from a point on it
 /// in both directions until it closes or leaves the window, by stepping
 /// along the cross product of the normals and pulling the point back onto
 /// both surfaces (the marching method of Bajaj, Hoffmann, Lynch and
@@ -1516,6 +1647,7 @@ fn contour(a: &Surface, b: &Surface, window: [Interval; 2]) -> Result<Vec<Curve>
         wraps,
         periods: [ranges[0].period(), ranges[1].period()],
         size: 0.0,
+        touching: [false; 4],
     };
     let seeds = tracer.seeds()?;
     let mut branches: Vec<(Vec<Point3>, bool)> = Vec::new();
@@ -1622,6 +1754,9 @@ struct Tracer<'a> {
     periods: [Option<f64>; 2],
     /// The size of the window in space.
     size: f64,
+    /// The sides of the window along which the surfaces touch: the low
+    /// and the high end of the first parameter, then of the second.
+    touching: [bool; 4],
 }
 
 impl Tracer<'_> {
@@ -1644,7 +1779,7 @@ impl Tracer<'_> {
     /// The point of the intersection on the straight line in parameters
     /// between two nodes on opposite sides of `b`.
     fn crossing(&self, p: &Node, q: &Node) -> Option<Point3> {
-        if p.positive() == q.positive() {
+        if p.positive() == q.positive() || self.rimmed(p) || self.rimmed(q) {
             return None;
         }
         let s = if p.value == 0.0 {
@@ -1656,6 +1791,26 @@ impl Tracer<'_> {
             bracketed(&f, 0.0, 1.0, p.value, q.value)
         };
         Some(self.between(p, q, s).point)
+    }
+
+    /// Whether a node is on a side of the window along which the surfaces
+    /// touch. It is in `b`, and which side of `b` rounding puts it on tells
+    /// nothing: the distance beside it grows as the square of how far off
+    /// the side, so that the rounding of a zero to the far side would show
+    /// a crossing short of the side that is not there.
+    fn rimmed(&self, node: &Node) -> bool {
+        (0..4).any(|side| {
+            let span = self.spans[side / 2];
+            let bound = if side % 2 == 0 { span.low } else { span.high };
+            self.touching[side] && (node.uv[side / 2] - bound).abs() <= 1e-12 * span.length()
+        })
+    }
+
+    /// Whether the surfaces touch at a node: it is in `b` as nearly as the
+    /// ends of curves are taken to be, and the surfaces have one tangent
+    /// plane there, or `a` has none.
+    fn touches(&self, node: &Node) -> bool {
+        node.value.abs() <= 1e-11 * self.size && self.slope(node).is_none()
     }
 
     /// A point on every intersection curve in the window, and usually
@@ -1687,6 +1842,23 @@ impl Tracer<'_> {
         self.size = low.distance(high);
         if !(self.size > 0.0 && self.size.is_finite()) {
             return Err(IntersectError::BadWindow);
+        }
+        // A side of the window all of whose samples touch `b` touches it
+        // all along, as the end of a blend's face does the face it runs
+        // into.
+        for side in 0..4 {
+            if self.wraps[side / 2] {
+                continue;
+            }
+            let touching = (0..=n).all(|m| {
+                self.touches(match side {
+                    0 => node(0, m),
+                    1 => node(n, m),
+                    2 => node(m, 0),
+                    _ => node(m, n),
+                })
+            });
+            self.touching[side] = touching;
         }
         let mut seeds = Vec::new();
         for i in 0..=n {
@@ -1728,8 +1900,8 @@ impl Tracer<'_> {
     /// all on one side of `b`, and adds a point of any it finds.
     ///
     /// A cell cannot hold one when its corners are further from `b` than
-    /// any point of the cell is from the nearest corner, because signed
-    /// distance changes no faster than position. Nor does it hold one when
+    /// any point of the cell is from the nearest corner, because distance
+    /// changes no faster than position. Nor does it hold one when
     /// the slope of the distance points much the same way all over it,
     /// because a loop surrounds a point where the slope vanishes. Any other
     /// cell is quartered.
@@ -1740,8 +1912,12 @@ impl Tracer<'_> {
         seeds: &mut Vec<Point3>,
         budget: &mut usize,
     ) -> Result<(), IntersectError> {
-        let side = corners[0].positive();
-        if corners.iter().any(|c| c.positive() != side) {
+        // Corners on a side that touches `b` are on neither side of it.
+        let Some(anchor) = corners.iter().find(|c| !self.rimmed(c)) else {
+            return Ok(());
+        };
+        let side = anchor.positive();
+        if (corners.iter()).any(|c| !self.rimmed(c) && c.positive() != side) {
             // The first sampling has already taken points from its own
             // cells' sides.
             if depth > 0 {
@@ -1761,13 +1937,21 @@ impl Tracer<'_> {
         }
         let centre = self.between(&corners[0], &corners[2], 0.5);
         if centre.positive() != side {
-            seeds.extend(self.crossing(&corners[0], &centre));
+            seeds.extend(self.crossing(anchor, &centre));
             return Ok(());
         }
         let steady = self.slope(&centre).is_some_and(|g| {
-            (corners.iter()).all(|c| self.slope(c).is_some_and(|h| h.dot(g) > 0.5))
+            (corners.iter())
+                .all(|c| self.rimmed(c) || self.slope(c).is_some_and(|h| h.dot(g) > 0.5))
         });
         if steady {
+            return Ok(());
+        }
+        // Beyond the rim of a spline the signed distance from it is only
+        // the distance from the tangent planes of its rim, and a cell
+        // that seems close to it all over may be far from all there is of
+        // it.
+        if corners.iter().all(|c| self.apart(c) > 0.75 * across) {
             return Ok(());
         }
         if *budget == 0 {
@@ -1977,6 +2161,19 @@ impl Tracer<'_> {
         (best.0 <= 1e-11 * self.size).then_some(best.1)
     }
 
+    /// How far a node is from `b`. Its signed distance from a spline is
+    /// measured along the spline's normal, which is nothing all over the
+    /// tangent planes of the spline's rim although the spline itself ends
+    /// there: from a spline it is the distance to the nearest point the
+    /// spline has, which is never less.
+    fn apart(&self, node: &Node) -> f64 {
+        let Surface::Nurbs(n) = self.b else {
+            return node.value.abs();
+        };
+        let (u, v) = n.parameters_of(node.point);
+        n.point(u, v).distance(node.point).max(node.value.abs())
+    }
+
     fn on_second_support(&self, p: Point3, tolerance: f64) -> bool {
         let Surface::Nurbs(n) = self.b else {
             return true;
@@ -2014,6 +2211,7 @@ impl Tracer<'_> {
             wraps: [false; 2],
             periods: [None; 2],
             size: self.size,
+            touching: [false; 4],
         };
         if reverse.inside(to) {
             return None;
@@ -2200,6 +2398,7 @@ mod tests {
                         wraps: [true, false],
                         periods: [Some(TAU), None],
                         size: 3. * scale,
+                        touching: [false; 4],
                     };
                     let angle = 0.1_f64;
                     let from = [
@@ -2657,7 +2856,8 @@ mod tests {
         }
         assert_eq!(iso_sections(&across(1.5), &patch, TOL).unwrap().len(), 0);
         // The end of the patch is its section only when it is in the
-        // plane exactly: a little off, the plane is not shown to cut it.
+        // plane as nearly as a height is known: a little off, the plane is
+        // not shown to cut it.
         let end = iso_sections(&across(0.0), &patch, TOL).unwrap();
         assert_eq!(end.len(), 1);
         assert!(end[0].point(0.5).x.abs() < 1e-15);
@@ -2666,6 +2866,79 @@ mod tests {
             iso_sections(&across(0.5 * TOL), &patch, TOL).unwrap().len(),
             1
         );
+    }
+
+    #[test]
+    fn a_strip_that_touches_a_plane_along_its_end_meets_it_there() {
+        // A strip whose section is a conic from one plane through the
+        // origin to another, leaving each along it: the strip touches
+        // each plane along an end and is nowhere else in it. Turned about,
+        // the heights of its ends round to either side of nothing.
+        for turn in 0..48 {
+            for (spread, weight) in [(1.1, 1.0), (2.0, 0.5), (2.6, 2.0)] {
+                let angle = 0.131 * turn as f64;
+                let way = |a: f64| Vec3::new(a.cos(), a.sin(), 0.0);
+                let ends = [way(angle) * 3.0, way(angle + spread) * 1.7];
+                let rise = Vec3::new(0.0, 0.0, 12.0);
+                let direction = |degree: usize, count: usize| crate::NurbsDirection {
+                    degree,
+                    knots: crate::KnotVector::bezier(degree, 0.0, 1.0).unwrap(),
+                    count,
+                };
+                let strip = NurbsSurface::new(
+                    direction(2, 3),
+                    direction(1, 2),
+                    [ends[0], Point3::ZERO, ends[1]]
+                        .iter()
+                        .flat_map(|&p| [p, p + rise])
+                        .collect(),
+                    Some(vec![1.0, 1.0, weight, weight, 1.0, 1.0]),
+                )
+                .unwrap();
+                for (k, end) in ends.iter().enumerate() {
+                    let along = end.normalized().unwrap();
+                    let normal = Vec3::Z.cross(along);
+                    let plane = Plane::new(*end * 4.0, normal, along).unwrap();
+                    let found = iso_sections(&plane, &strip, TOL)
+                        .unwrap_or_else(|| panic!("{turn} {spread} {k}"));
+                    assert_eq!(found.len(), 1, "{turn} {spread} {k}");
+                    for i in 0..=4 {
+                        let p = found[0].point(found[0].range().interval.at(i as f64 / 4.0));
+                        let off = (p - *end).cross(Vec3::Z).norm();
+                        assert!(off < 1e-14, "{turn} {spread} {k}: {off:e}");
+                    }
+                    // The strip's section touches the plane at its own end
+                    // and is met there or, the zero rounded to the near
+                    // side, not at all: never just short of the end.
+                    let section = strip.iso_curve(true, 0.3).unwrap();
+                    let span = section.domain();
+                    let touch = [span.low, span.high][k];
+                    let met = intersect_curve_surface(&section.into(), span, &plane.into(), TOL);
+                    assert!(!met.lies_on, "{turn} {spread} {k}");
+                    assert!(
+                        met.parameters.iter().all(|&t| t == touch),
+                        "{turn} {spread} {k}: {:?}",
+                        met.parameters
+                    );
+                    // A line in that plane that comes out from under the
+                    // strip touches it where it crosses the strip's end,
+                    // and is found there and not the root of a rounding
+                    // away: half way up the end, and at its two corners.
+                    for (height, lean) in [(5.0, 1.0_f64), (0.0, 0.0), (12.0, 0.6)] {
+                        let across = along * lean.cos() + Vec3::Z * lean.sin();
+                        let line =
+                            Line::new(*end + Vec3::Z * height - across * 1.3, across).unwrap();
+                        let span = Interval::new(0.0, 3.1);
+                        let met =
+                            intersect_curve_surface(&line.into(), span, &strip.clone().into(), TOL);
+                        assert!(!met.lies_on, "{turn} {spread} {k} {height}");
+                        assert_eq!(met.parameters.len(), 1, "{turn} {spread} {k} {height}");
+                        let off = (met.parameters[0] - 1.3).abs();
+                        assert!(off < 1e-13, "{turn} {spread} {k} {height}: {off:e}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
