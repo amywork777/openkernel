@@ -1,6 +1,6 @@
 //! Runs one CAD workflow of `tests/workflows` and writes what it makes.
 //!
-//!     workflows s-curve|classic CASES.txt CASE_ID OUT.step [--by-hand]
+//!     workflows strip|s-curve|classic CASES.txt CASE_ID OUT.step [--by-hand]
 //!
 //! Prints one JSON line: the status, the kernel's own volume and area, and
 //! how long the modelling took. `--by-hand` draws the sketch's rounds as
@@ -8,6 +8,7 @@
 mod classic;
 mod plan;
 mod s_curve;
+mod strip;
 
 use openkernel_model::mass_properties;
 use openkernel_step::{write_text, Schema};
@@ -18,13 +19,17 @@ use std::time::Instant;
 fn build(words: &[String]) -> Result<Body> {
     let by_hand = words.iter().any(|w| w == "--by-hand");
     match words[0].as_str() {
-        "s-curve" => {
+        suite @ ("s-curve" | "strip") => {
             let cases = plan::read(&std::fs::read_to_string(&words[1])?)?;
             let case = cases
                 .iter()
                 .find(|c| c.id == words[2])
                 .ok_or("no such case")?;
-            s_curve::build(case, by_hand)
+            if suite == "strip" {
+                strip::build(case)
+            } else {
+                s_curve::build(case, by_hand)
+            }
         }
         "classic" => classic::build(&std::fs::read_to_string(&words[1])?, &words[2]),
         other => Err(format!("no workflow called {other}").into()),

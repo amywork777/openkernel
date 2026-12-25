@@ -21,7 +21,7 @@ fn distance(body: &Body, edge: EdgeId, p: Point3) -> f64 {
 }
 
 /// The edges that lie flat at height `z`.
-fn flat_at(body: &Body, z: f64) -> Vec<EdgeId> {
+pub fn flat_at(body: &Body, z: f64) -> Vec<EdgeId> {
     body.edges()
         .filter(|&e| {
             body.edge_polyline(e, 1e-4, 0.05)
@@ -30,7 +30,7 @@ fn flat_at(body: &Body, z: f64) -> Vec<EdgeId> {
         .collect()
 }
 
-fn nearest(body: &Body, among: &[EdgeId], p: Point3) -> Result<EdgeId> {
+pub fn nearest(body: &Body, among: &[EdgeId], p: Point3) -> Result<EdgeId> {
     let near: Vec<_> = among
         .iter()
         .filter(|&&e| distance(body, e, p) < 1e-3)

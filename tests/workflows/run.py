@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
-SUITES = {"s-curve": "s_curve", "classic": "classic"}
+SUITES = {"strip": "strip", "s-curve": "s_curve", "classic": "classic"}
 DEADLINE = 90
 
 

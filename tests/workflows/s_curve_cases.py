@@ -58,18 +58,13 @@ class Spline:
 
     def at(self, u):
         """De Boor's evaluation at an array of parameters."""
-        return np.array([self._one(float(x)) for x in np.atleast_1d(u)])
-
-    def _one(self, x):
-        p, t = self.p, self.t
-        k = p
-        while k < len(self.c) - 1 and x >= t[k + 1]:
-            k += 1
+        x, p, t = np.atleast_1d(np.asarray(u, float)), self.p, np.array(self.t)
+        k = np.clip(np.searchsorted(t, x, side="right") - 1, p, len(self.c) - 1)
         d = [self.c[j + k - p].copy() for j in range(p + 1)]
         for r in range(1, p + 1):
             for j in range(p, r - 1, -1):
                 low = t[j + k - p]
-                a = (x - low) / (t[j + 1 + k - r] - low)
+                a = ((x - low) / (t[j + 1 + k - r] - low))[:, None]
                 d[j] = (1 - a) * d[j - 1] + a * d[j]
         return d[p]
 

@@ -1,4 +1,5 @@
-//! Reads the S-curve plates of `tests/workflows/s_curve_cases.txt`.
+//! Reads the S-curve plates of `tests/workflows/s_curve_cases.txt`, and the
+//! thin walls of `strip_cases.txt`.
 use openkernel_geom::{KnotVector, NurbsCurve};
 use openkernel_math::{Point3, Vec3};
 use openkernel_model::{Profile, ProfileCurve, ProfileSide};
@@ -25,6 +26,8 @@ pub struct Case {
     pub rim: String,
     pub rim_radius: f64,
     pub chain: Vec<usize>,
+    /// The edges of a thin wall to round: whether at the top, and the sides.
+    pub picks: Vec<(bool, Vec<usize>)>,
     /// Volume, area and the least number of faces; none if it must refuse.
     pub exact: Option<(f64, f64, usize)>,
     pub outline: Drawn,
@@ -139,6 +142,12 @@ pub fn read(text: &str) -> Result<Vec<Case>> {
                     .iter()
                     .map(|w| w.parse())
                     .collect::<std::result::Result<_, _>>()?;
+            }
+            "fillet" => case.rim_radius = words[1].parse()?,
+            "pick" => {
+                let sides = words[2..].iter().map(|w| w.parse());
+                let sides = sides.collect::<std::result::Result<_, _>>()?;
+                case.picks.push((words[1] == "top", sides));
             }
             "exact" => case.exact = Some((words[1].parse()?, words[2].parse()?, words[3].parse()?)),
             "refuse" => case.exact = None,

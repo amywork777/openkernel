@@ -41,7 +41,45 @@ either kernel where a shape is at its limit.
 `Main` is OpenKernel before this work (133128d1), `Now` is with the fixes
 below, and OCCT is 8.0.1.1. All were run on 2026-12-24.
 
-### The S-curve
+### The thin wall
+
+A wall of even thickness that follows an S-curve with a straight line at each
+end, pushed up from its sketch, with a big round along a long edge: down one
+line, along the whole spline, down the other line and out through the flat
+end. This is the workflow a CAD user suggested, from a picture. Nine curves,
+two thicknesses each, and rounds from 0.3 of the wall's thickness to all of it.
+
+| family | what is rounded |
+|---|---|
+| high, low | one bottom edge, on either side of the wall |
+| pair, stack, four | both bottom edges, top and bottom of one side, all four |
+| loop | the whole bottom, round the square ends too |
+| slant, slantlow | one bottom edge that runs out through ends cut at a slant |
+
+| family | cases | Main | Now | OCCT |
+|---|---|---|---|---|
+| high | 72 | 0 (72 refused) | 54 (18 refused) | 54 (18 refused) |
+| low | 36 | 0 (36 refused) | 36 | 33 (3 wrong) |
+| pair | 36 | 0 (36 refused) | 36 | 34 (2 wrong) |
+| stack | 36 | 0 (36 refused) | 36 | 36 |
+| four | 18 | 0 (18 refused) | 18 | 17 (1 wrong) |
+| loop | 36 | 0 (36 refused) | 36 | 34 (2 wrong) |
+| slant | 36 | 0 (36 refused) | 36 | 36 |
+| slantlow | 18 | 0 (18 refused) | 18 | 16 (2 wrong) |
+| **all** | 288 | **0 (288 refused)** | **270 (18 refused)** | **260 (18 refused, 10 wrong)** |
+
+The two kernels are closer here than the table says. The 18 that both refuse
+are the rounds exactly as wide as the wall, which leave no bottom face. OCCT's
+other ten differ from the exact volume by 1.4 to 6.3 parts in a million, and
+for the eight on the `falling` curve that is this referee misreading a good
+solid: a second measurer finds them right to 4 parts in ten million. The other
+two are off by about 1.4 parts in a million. The grades are left as the
+referee gave them.
+
+The wall's second side is a spline within 1e-6 of the true offset, and both
+kernels are given the same one. Neither is asked to offset the sketch.
+
+### The S-curve plate
 
 A spline with a straight line tangent at each end, rounded in the sketch or
 on the solid, and extruded.
@@ -125,6 +163,8 @@ offset past a round to be refused, and now check the exact solid it makes.
 
 ## What still fails, and what the numbers do not show
 
+- **A round exactly as wide as a thin wall** (`high-*-r100`) is refused, by
+  both kernels. At 0.95 of the wall it passes.
 - **Threads.** All ten are refused at the sweep, which cannot carry a
   section round a long coil within its tolerance. A change that sweeps it exists on the branch
   `workflows/long-helix-sweep`, but cutting or adding the coil then takes too
@@ -167,5 +207,6 @@ python -B tests/workflows/run.py classic --out DIR --kernel occt
 python tests/workflows/table.py NAME=DIR/classic-openkernel.json OCCT=DIR/classic-occt.json
 ```
 
-Use `s-curve` in place of `classic` for the other suite. The Python needs
+Use `strip` (the thin wall) or `s-curve` (the plate) in place of `classic` for
+the other suites. The Python needs
 `cadquery-ocp`, as the referee does.
