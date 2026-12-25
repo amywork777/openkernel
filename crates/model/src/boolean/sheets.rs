@@ -72,30 +72,7 @@ pub(crate) fn imprint_sheet(a: &Body, b: &Body) -> Result<Body, BooleanError> {
             candidates.push(sid);
         }
     }
-    // Implicit intersection edges still depend on the tool's support even
-    // though none of the tool's faces belongs to the imprinted sheet.
-    fn carriers(curve: &Curve, out: &mut Vec<Surface>) {
-        match curve {
-            Curve::Trimmed(t) => carriers(t.basis(), out),
-            Curve::Sp(s) => out.push(s.surface().clone()),
-            Curve::Intersection(i) => out.extend(i.surfaces().map(Clone::clone)),
-            _ => (),
-        }
-    }
-    let mut needed = Vec::new();
-    for id in body.curves() {
-        if let Some(c) = body.curve(id).def.as_basic() {
-            carriers(c, &mut needed);
-        }
-    }
-    for support in needed {
-        if !body
-            .surfaces()
-            .any(|id| body.surface(id).def.as_basic() == Some(&support))
-        {
-            body.add_surface(support, Sense::Positive);
-        }
-    }
+    keep_carriers(&mut body);
     annotate(&mut body, &arrangement, bodies, &faces, &built);
     let faults = check(&body);
     if !faults.is_empty() {

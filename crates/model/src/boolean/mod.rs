@@ -415,6 +415,7 @@ fn assemble(
             }
         }
     }
+    keep_carriers(&mut body);
     annotate(&mut body, arrangement, bodies, faces, &built);
     if checked {
         let faults = check(&body).len();
@@ -423,6 +424,40 @@ fn assemble(
         }
     }
     Ok(body)
+}
+
+/// Keeps the surfaces the implicit curves of a body were found with. None
+/// of its faces need lie on them: a sheet is cut by a tool it takes no face
+/// of, and a later cut can remove every face on one side of an edge. Such a
+/// surface stays in the body as construction geometry.
+fn keep_carriers(body: &mut Body) {
+    fn carriers<'a>(curve: &'a Curve, out: &mut Vec<&'a Surface>) {
+        match curve {
+            Curve::Trimmed(t) => carriers(t.basis(), out),
+            Curve::Sp(s) => out.push(s.surface()),
+            Curve::Intersection(i) => out.extend(i.surfaces()),
+            _ => (),
+        }
+    }
+    let mut needed = Vec::new();
+    for id in body.curves() {
+        if let Some(c) = body.curve(id).def.as_basic() {
+            carriers(c, &mut needed);
+        }
+    }
+    let mut missing: Vec<Surface> = Vec::new();
+    for support in needed {
+        if !missing.contains(support)
+            && !body
+                .surfaces()
+                .any(|id| body.surface(id).def.as_basic() == Some(support))
+        {
+            missing.push(support.clone());
+        }
+    }
+    for support in missing {
+        body.add_surface(support, Sense::Positive);
+    }
 }
 
 /// Disjoint sets of indices.
