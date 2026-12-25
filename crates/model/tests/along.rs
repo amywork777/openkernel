@@ -372,3 +372,31 @@ fn sweeps_that_cannot_be_made_are_refused() {
         ModelError::BadProfile(_)
     ));
 }
+
+/// A disc carried up a thread's helix for many turns.
+#[test]
+fn a_long_helix_is_swept_within_its_tolerance() {
+    let (radius, pitch, turns) = (10.0_f64, 5.0, 8);
+    let points: Vec<Point3> = (0..=48 * turns)
+        .map(|k| {
+            let t = 2.0 * PI * k as f64 / 48.0;
+            Point3::new(radius * t.cos(), radius * t.sin(), pitch * t / (2.0 * PI))
+        })
+        .collect();
+    let helix: Curve = NurbsCurve::interpolate(&points, 5).unwrap().into();
+    let along = Vec3::new(0.0, 2.0 * PI * radius, pitch)
+        .normalized()
+        .unwrap();
+    let disc = Circle::new(points[0], along, Vec3::X, 1.5).unwrap();
+    let options = SweepOptions { tolerance: 1e-7 };
+    let body = sweep_along(&disc.into(), &helix, 0.0, 1.0, &options).unwrap();
+    let long = f64::from(turns) * (2.0 * PI * radius).hypot(pitch);
+    let mass = mass_properties(&body).unwrap();
+    let volume = PI * 1.5 * 1.5 * long;
+    assert_eq!(check(&body), []);
+    assert!(
+        (mass.volume - volume).abs() < 1e-7 * volume,
+        "{} not {volume}",
+        mass.volume
+    );
+}

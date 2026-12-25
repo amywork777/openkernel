@@ -1,7 +1,8 @@
 use openkernel_geom::{Plane, Surface};
 use openkernel_math::{Frame, Vec3};
 use openkernel_model::{
-    block, cylinder, draft_faces, mass_properties, subtract, tessellate, DraftError, FacetOptions,
+    blend_edges, block, cylinder, draft_faces, mass_properties, subtract, tessellate, unite,
+    DraftError, FacetOptions,
 };
 use openkernel_topo::{check, Body, FaceId};
 use std::f64::consts::PI;
@@ -136,4 +137,60 @@ fn round_collapse_and_unsupported_wall_are_rejected() {
         0.1
     )
     .is_err());
+}
+
+/// A block with rounded uprights on a plate, its walls leaning in by `k`
+/// for every unit of height. A section moved in by `d` has area
+/// `A - L d + pi d^2`, as the corners turn through one whole turn.
+#[test]
+fn rounded_pads_draft_on_a_plate() {
+    let (a, c, h, r) = (36., 26., 18., 8.);
+    let pad = block(&Frame::at(Vec3::Z * 8.), a, c, h).unwrap();
+    let uprights: Vec<_> = pad
+        .edges()
+        .filter(|&e| {
+            let [s, t] = pad.edge_ends(e).unwrap().map(|v| pad.position(v));
+            (s.z - t.z).abs() > 1.
+        })
+        .collect();
+    let pad = blend_edges(&pad, &uprights, r).unwrap();
+    let plate = block(&Frame::world(), 90., 70., 8.).unwrap();
+    let body = unite(&plate, &pad).unwrap();
+    // The faces that go from the plate's top to the pad's.
+    let walls: Vec<_> = body
+        .faces()
+        .filter(|&f| {
+            let around: Vec<_> = body
+                .vertices()
+                .filter(|&v| {
+                    let mut edges = body.edges_at(v).into_iter();
+                    edges.any(|e| body.faces_of_edge(e).contains(&f))
+                })
+                .map(|v| body.position(v).z)
+                .collect();
+            around.iter().any(|&z| z > 9.) && around.iter().any(|&z| z == 8.)
+        })
+        .collect();
+    assert!(walls.len() >= 8);
+    let walls: Vec<_> = walls
+        .into_iter()
+        .filter(|&f| {
+            body.surface(body.face(f).surface.unwrap())
+                .def
+                .as_basic()
+                .map_or(false, |s| match s {
+                    Surface::Plane(p) => p.normal.z.abs() < 0.5,
+                    _ => true,
+                })
+        })
+        .collect();
+    assert_eq!(walls.len(), 8);
+    let area = a * c - (4. - PI) * r * r;
+    let round = 2. * (a + c) - 8. * r + 2. * PI * r;
+    for angle in [0.02_f64, 0.05, 0.17, -0.05] {
+        let k = angle.tan();
+        let drafted = draft_faces(&body, &walls, &neutral(8.), Vec3::Z, angle).unwrap();
+        let above = area * h - round * k * h * h / 2. + PI * k * k * h * h * h / 3.;
+        verify(&drafted, 90. * 70. * 8. + above);
+    }
 }

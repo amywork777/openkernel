@@ -21,6 +21,7 @@
 mod rounds;
 
 use crate::boolean::{subtract, BooleanError};
+use crate::query::{clash, Clash, Probe};
 use openkernel_geom::{
     intersect_surfaces, Circle, Cone, Curve, Cylinder, IntersectionCurve, Line, NurbsSurface,
     Plane, Sphere, Surface, SurfaceMeeting, Torus,
@@ -28,6 +29,7 @@ use openkernel_geom::{
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{check, Body, BodyKind, EdgeId, FaceId, Fault, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
+use std::f64::consts::PI;
 use std::fmt;
 
 /// Normals whose cross product is shorter than this are taken to be one
@@ -112,7 +114,46 @@ pub fn offset_faces(
     distance: f64,
     distances: &BTreeMap<FaceId, f64>,
 ) -> Result<Body, OffsetError> {
-    Ok(offset_named(body, distance, distances)?.0)
+    match offset_named(body, distance, distances) {
+        Ok((result, _)) => Ok(result),
+        // The body needs other faces and edges than it has.
+        Err(
+            error @ (OffsetError::VertexSplits(_)
+            | OffsetError::EdgeCollapsed(_)
+            | OffsetError::FaceCollapsed(_)),
+        ) => lowered(body, distance, distances).ok_or(error),
+        Err(error) => Err(error),
+    }
+}
+
+/// The body with one flat face moved in, if that is all that is asked and
+/// the face is outermost. Then what is left is what lies behind its new
+/// plane, whatever faces that cuts through or takes away.
+fn lowered(body: &Body, distance: f64, distances: &BTreeMap<FaceId, f64>) -> Option<Body> {
+    let mut moves = distances.iter().filter(|(_, &by)| by != 0.0);
+    let (&face, &by) = moves.next()?;
+    if distance != 0.0 || by > 0.0 || moves.next().is_some() {
+        return None;
+    }
+    let Surface::Plane(plane) = body.surface(body.face(face).surface?).def.as_basic()? else {
+        return None;
+    };
+    let out = plane.normal * body.face_orientation(face)?.sign();
+    let bounds = Probe::new(body).ok()?.bounds();
+    let wide = bounds.min.distance(bounds.max);
+    let centre = bounds.min.lerp(bounds.max, 0.5);
+    // Everything in front of the plane as far as the body could reach.
+    let front = |by: f64| {
+        let foot = centre + out * ((plane.point - centre).dot(out) + by);
+        let [x, y] = [plane.x_axis * wide, out.cross(plane.x_axis) * wide];
+        let corners = [foot - x - y, foot + x - y, foot + x + y, foot - x + y];
+        let outline = crate::Profile::polygon(out, &corners).ok()?;
+        crate::extrude(&outline, out * wide).ok()
+    };
+    if clash(body, &front(0.0)?).ok()? != Clash::Touching {
+        return None;
+    }
+    subtract(body, &front(by)?).ok()
 }
 
 /// What faces are called in a body made from another, where that has changed.
@@ -178,6 +219,11 @@ fn offset_named(
         moved.insert(face, offset_surface(surface, by, face, reach, tolerance)?);
     }
 
+    if gone.is_empty() {
+        let by = |face: FaceId| distances.get(&face).copied().unwrap_or(distance);
+        gone = passed(body, &moved, &by, tolerance);
+    }
+
     if let Some(&first) = gone.iter().next() {
         let (sharp, names) =
             rounds::without(body, &gone).ok_or(OffsetError::FaceCollapsed(first))?;
@@ -194,6 +240,122 @@ fn offset_named(
         return Ok((result, Some(names)));
     }
     Ok((rebuild_surfaces(body, moved, tolerance)?, None))
+}
+
+/// The rounds that stay where they are while a face they run into moves
+/// right past them, as when the top of a block is brought down by more than
+/// the radius along its edge. Nothing of such a round is left.
+fn passed(
+    body: &Body,
+    moved: &BTreeMap<FaceId, Surface>,
+    by: &dyn Fn(FaceId) -> f64,
+    tolerance: f64,
+) -> BTreeSet<FaceId> {
+    let round = |face: &FaceId| {
+        by(*face) == 0.0
+            && matches!(
+                moved[face],
+                Surface::Cylinder(_) | Surface::Sphere(_) | Surface::Torus(_)
+            )
+    };
+    // Whether the face `mover` ends up with all of `face` behind it, on the
+    // side it has come from.
+    let passes = |face: FaceId, mover: FaceId| {
+        let Some(outward) = body.face_orientation(mover) else {
+            return false;
+        };
+        let side = by(mover).signum() * outward.sign();
+        edges_round(body, face).into_iter().all(|edge| {
+            body.edge_polyline(edge, 1e-3 * by(mover).abs(), 0.1)
+                .is_some_and(|line| {
+                    (line.points.iter())
+                        .all(|&p| moved[&mover].signed_distance(p) * side <= tolerance)
+                })
+        })
+    };
+    (body.faces().filter(round))
+        .filter(|&face| {
+            (edges_round(body, face).into_iter())
+                .filter(|&edge| rounds::smooth(body, edge) == Some(true))
+                .flat_map(|edge| body.faces_of_edge(edge))
+                .any(|other| other != face && by(other) != 0.0 && passes(face, other))
+        })
+        .collect()
+}
+
+/// Whether an arc that keeps to its circle still runs the way it did from
+/// one end to the other, though both ends may have moved past its old
+/// middle: each end is followed round from where it was.
+fn turned_on(body: &Body, edge: EdgeId, new: &Curve, ends: [Point3; 2]) -> bool {
+    let (Some((Curve::Circle(_), sense)), Curve::Circle(circle)) = (body.edge_curve(edge), new)
+    else {
+        return false;
+    };
+    let (Some(span), Some(old)) = (body.edge_interval(edge), body.edge_ends(edge)) else {
+        return false;
+    };
+    let turn = |k: usize| {
+        let by = circle.parameter_of(ends[k]) - circle.parameter_of(body.position(old[k]));
+        (by + PI).rem_euclid(2.0 * PI) - PI
+    };
+    // The old arc runs forwards about its own circle or about the new one
+    // turned over.
+    let way = body.edge_curve(edge).and_then(|(c, _)| {
+        let p = c.point(span.at(0.5));
+        let along = c.tangent(span.at(0.5))? * sense.sign();
+        Some(along.dot(new.tangent(circle.parameter_of(p))?).signum())
+    });
+    way.is_some_and(|way| (span.end - span.start).abs() + (turn(1) - turn(0)) * way > 0.0)
+}
+
+/// The edges on the boundary of a face.
+fn edges_round(body: &Body, face: FaceId) -> Vec<EdgeId> {
+    (body.face(face).loops.iter())
+        .flat_map(|&l| body.loop_(l).fins())
+        .map(|&fin| body.fin(fin).edge)
+        .collect()
+}
+
+/// Where to look for the new place of a point of an edge along which two
+/// faces met smoothly, when one of them has moved and the other has not.
+/// Straight above the old place the two are parallel, which says nothing of
+/// the way to go: they cross within the face that stayed, about as far in
+/// as its curve takes to make up the distance.
+fn sideways(
+    body: &Body,
+    moved: &BTreeMap<FaceId, Surface>,
+    edge: EdgeId,
+    p: Point3,
+    tolerance: f64,
+) -> Option<Point3> {
+    if rounds::smooth(body, edge) != Some(true) {
+        return None;
+    }
+    let &[a, b] = &body.edge(edge).fins[..] else {
+        return None;
+    };
+    let gap = |fin| moved[&body.fin_face(fin)].signed_distance(p).abs();
+    let (stays, moves) = match (gap(a) <= tolerance, gap(b) <= tolerance) {
+        (true, false) => (a, b),
+        (false, true) => (b, a),
+        _ => return None,
+    };
+    // Into the face that stays: to the left of the way round it.
+    let face = body.fin_face(stays);
+    let surface = &moved[&face];
+    let outward = surface.normal_near(p)? * body.face_orientation(face)?.sign();
+    let (curve, sense) = body.edge_curve(edge)?;
+    let along = curve.tangent(curve.parameter_of(p))? * sense.sign() * body.fin(stays).sense.sign();
+    let into = outward.cross(along).normalized()?;
+    // How fast the two draw together that way.
+    let mover = &moved[&body.fin_face(moves)];
+    let step = gap(moves);
+    let fall = |s: &Surface| {
+        let [near, far] = [p, p + into * step].map(|q| s.signed_distance(q));
+        (far - near).abs()
+    };
+    let closing = (fall(surface) - fall(mover)).abs();
+    (closing > 0.0).then(|| p + into * (step * (step / closing).sqrt()))
 }
 
 /// Reconstruct edges and vertices after replacing supporting surfaces.
@@ -223,7 +385,13 @@ pub(crate) fn rebuild_surfaces(
             },
             _ => {
                 let surfaces: Vec<&Surface> = faces.iter().map(|f| &moved[f]).collect();
-                settle(&surfaces, old, tolerance).ok_or(OffsetError::VertexSplits(vertex))?
+                (settle(&surfaces, old, tolerance))
+                    .or_else(|| {
+                        (body.edges_at(vertex).into_iter())
+                            .filter_map(|edge| sideways(body, &moved, edge, old, tolerance))
+                            .find_map(|start| settle(&surfaces, start, tolerance))
+                    })
+                    .ok_or(OffsetError::VertexSplits(vertex))?
             }
         };
         at.insert(vertex, position);
@@ -263,7 +431,12 @@ pub(crate) fn rebuild_surfaces(
         let mut samples = Vec::with_capacity(fractions.len());
         for &fraction in fractions {
             let old = curve.point(interval.at(fraction));
-            let new = settle(&surfaces, old, tolerance).ok_or(OffsetError::EdgeCollapsed(edge))?;
+            let new = (settle(&surfaces, old, tolerance))
+                .or_else(|| {
+                    let start = sideways(body, &moved, edge, old, tolerance)?;
+                    settle(&surfaces, start, tolerance)
+                })
+                .ok_or(OffsetError::EdgeCollapsed(edge))?;
             samples.push(new);
         }
         if let (true, Some([start, end])) = (open, ends) {
@@ -344,7 +517,9 @@ pub(crate) fn rebuild_surfaces(
             t += period * ((low - t) / period).ceil();
         }
         let length = at[&start].distance(at[&end]);
-        if !(t > low && t < high) || length <= tolerance {
+        let between = t > low && t < high;
+        if !(between || turned_on(body, edge, curve, [at[&start], at[&end]])) || length <= tolerance
+        {
             return Err(OffsetError::EdgeCollapsed(edge));
         }
     }
@@ -660,14 +835,19 @@ fn settle(surfaces: &[&Surface], start: Point3, tolerance: f64) -> Option<Point3
     let mut p = start;
     for _ in 0..60 {
         // Tangent planes in different directions, three at most.
+        // What a normal has beyond the ones held is measured against
+        // square directions spanning them, as they need not be square to
+        // one another themselves.
         let mut rows: Vec<(Vec3, f64)> = Vec::with_capacity(3);
+        let mut span: Vec<Vec3> = Vec::with_capacity(3);
         for surface in surfaces {
             let normal = surface.normal_near(p)?;
             let mut rest = normal;
-            for (held, _) in &rows {
+            for held in &span {
                 rest = rest - *held * rest.dot(*held);
             }
             if rows.len() < 3 && rest.norm() > TANGENT {
+                span.push(rest / rest.norm());
                 rows.push((normal, surface.signed_distance(p)));
             }
         }

@@ -7,7 +7,7 @@ use openkernel_model::{
     offset_body, offset_faces, sphere, subtract, tessellate, torus, FacetOptions, LoftOptions,
     OffsetError, Profile,
 };
-use openkernel_topo::{check, compare, Body, FaceId};
+use openkernel_topo::{check, compare, Body, EdgeId, FaceId};
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
@@ -732,5 +732,50 @@ fn close_spline_shell_walls_are_separated_without_exhausting_intersection_search
                     .is_closed());
             }
         }
+    }
+}
+
+/// The top of a rounded block or rod brought down into the round, to its
+/// foot, and past it. The round is cut off lower, and then gone.
+#[test]
+fn a_face_moves_into_and_past_a_round() {
+    let r = 5.0_f64;
+    // Under the quarter circle, from its foot up to a height.
+    let under = |m: f64| (m * (r * r - m * m).max(0.0).sqrt() + r * r * (m / r).asin()) / 2.0;
+    let level = |body: &Body, z: f64| -> Vec<EdgeId> {
+        (body.edges())
+            .filter(|&e| {
+                let (curve, _) = body.edge_curve(e).unwrap();
+                let span = body.edge_interval(e).unwrap();
+                [0.0, 0.3, 0.6]
+                    .iter()
+                    .all(|&k| (curve.point(span.at(k)).z - z).abs() < 1e-9)
+            })
+            .collect()
+    };
+    for down in [1.0, 2.5, 4.9, 5.0, 7.0] {
+        let m = (r - down).max(0.0);
+        let bar = block(&Frame::world(), 40.0, 30.0, 20.0).unwrap();
+        let edge = level(&bar, 20.0)[0];
+        let long = {
+            let [a, b] = bar.edge_ends(edge).unwrap().map(|v| bar.position(v));
+            a.distance(b)
+        };
+        let bar = blend_edges(&bar, &[edge], r).unwrap();
+        let moved = BTreeMap::from([(flat_face(&bar, Vec3::Z), -down)]);
+        let cut = offset_faces(&bar, 0.0, &moved).unwrap_or_else(|e| panic!("bar {down}: {e}"));
+        let volume = 1200.0 * (20.0 - down) - long * (r * m - under(m));
+        assert_volume(&format!("bar {down}"), &cut, volume, None);
+        assert_eq!(cut.census().faces, if m > 0.0 { 7 } else { 6 });
+
+        let rod = cylinder(&Frame::world(), 12.0, 20.0).unwrap();
+        let rod = blend_edges(&rod, &level(&rod, 20.0), r).unwrap();
+        let moved = BTreeMap::from([(flat_face(&rod, Vec3::Z), -down)]);
+        let cut = offset_faces(&rod, 0.0, &moved).unwrap_or_else(|e| panic!("rod {down}: {e}"));
+        let e = 12.0 - r;
+        let round = (e * e + r * r) * m + 2.0 * e * under(m) - m.powi(3) / 3.0;
+        let straight = 144.0 * (20.0 - down - m);
+        assert_volume(&format!("rod {down}"), &cut, PI * (straight + round), None);
+        assert_eq!(cut.census().faces, if m > 0.0 { 4 } else { 3 });
     }
 }

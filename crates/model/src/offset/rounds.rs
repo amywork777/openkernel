@@ -155,7 +155,7 @@ pub(super) fn without(
 }
 
 /// Whether the two faces of an edge join smoothly half way along it.
-fn smooth(body: &Body, edge: EdgeId) -> Option<bool> {
+pub(super) fn smooth(body: &Body, edge: EdgeId) -> Option<bool> {
     let (curve, _) = body.edge_curve(edge)?;
     let p = curve.point(body.edge_interval(edge)?.at(0.5));
     let mut normals = Vec::with_capacity(2);
