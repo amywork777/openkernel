@@ -6323,3 +6323,124 @@ Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/
 (candidate-53abf2ce, demo-53abf2ce, logs/) and
 ~/openkernel-receipts/fillet-gates-a42405c5/ (scripts, logs, imports-attempt1
 to 6, batches-final).
+
+## Fillets: 49 of 64, a flat ridge, knife edges, a Bezier dome, gates passed, 2026-12-24 (fourth entry)
+
+Fable. a92783eb on base 133128d1 (origin/main, unchanged at the fetch made
+before the push), 20 commits ahead of it and four kernel commits past the third
+entry: 7415ebd6 (Boolean), a2d5464d, 916cbfee and a92783eb (blend). Every
+publication gate passed on a92783eb, as recorded below. It is pushed together
+with this entry's commit, which changes only this file and
+demos/fillets/README.md.
+
+What changed since the third entry, all general, no tolerance or guard relaxed:
+
+- Boolean, trace.rs (7415ebd6): the point taken to stand for a part of a face
+  is tested against the nearest piece's own curve, not against chords of the
+  outline. A ridge half a degree from flat rounds; 10 degrees down to a
+  fiftieth of a degree are exact in blend_ridge.rs.
+- Blend (a2d5464d): faces that meet at a half turn along a knife edge are told
+  from faces that carry on smoothly by the sense of their normals, and the knife
+  edge is rounded as convex.
+- Blend (a2d5464d, 916cbfee): the ball of a straight edge's tool must rest on
+  the body, on each face, somewhere along the edge, or the blend is refused.
+  This is a new refusal, not a relaxation.
+- Blend (a92783eb) and geom (NurbsCurve::extended): where a stop leans against
+  the edge at an end where a spline rail or wall ends, and the first roll was
+  refused, the ball is rolled once more on the splines carried on past their
+  borders. The strip is still checked against the walls as they are held.
+
+Two faults of this lane's own, both corrected before anything was pushed:
+
+- While knife edges were being made to work, two rounds larger than the groove
+  between them, and a ball touching a wall below the block, cut a creased solid
+  with no error. That was in the working tree only, never in a commit; the
+  resting rule refuses them (blend_knife.rs).
+- a2d5464d asked that the ball rest on the body half way along the edge and so
+  refused edge-round-across-a-square-hole, which had passed at 53abf2ce: a pass
+  lost inside the candidate, seen in the bench run of a2d5464d (47 pass, the
+  square hole refused). 916cbfee asks it somewhere along the edge
+  (blend_rest.rs); the case passes again and its STEP file is byte-identical to
+  the one from 53abf2ce.
+
+brep-bench fillet category, 64 cases, the bench's own measurer (sha256
+b44b7b2a...), unchanged harness, cases and adapter, wheel built from git archive
+of the commit and verified blob by blob:
+
+    133128d1  OpenKernel 29 pass / 33 refused / 2 wrong
+    53abf2ce  OpenKernel 46 pass / 18 refused / 0 wrong
+    a2d5464d  OpenKernel 47 pass / 17 refused / 0 wrong
+    a92783eb  OpenKernel 49 pass / 15 refused / 0 wrong
+    OCCT 8.0.1.1.0  43 pass / 10 refused / 9 wrong / 1 built / 1 crashed (not rerun)
+
+Three more pass than at 53abf2ce: nearly-flat-ridge,
+half-round-groove-knife-edges, bezier-dome-one-edge. No pass lost against
+133128d1 or 53abf2ce; the 46 STEP files that passed at 53abf2ce are
+byte-identical. Worst error among the 49 is 3.4e-11 of the area
+(tee-of-two-cylinders). 35 cases pass in both kernels; Open CASCADE passes 8
+that OpenKernel does not (7 the adapter has no constructor for, and the vane);
+OpenKernel passes 14 that Open CASCADE does not (10 it refuses, 3 it gets
+wrong, 1 it crashes on). Of the 15 refusals 13 have no adapter constructor, one
+(drafted-cross-inside-corners-run-into-its-rounds) has no settled answer in the
+bench, and one is the kernel's: vane-on-a-spherical-crown.
+
+Publication gates on a92783eb, base 133128d1, one run, load 4 to 14 on 14
+cores, free disk 29 to 41 GiB throughout:
+
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: passed at the
+  first attempt, 72 of 72 on both sides, no timeout, fields equal.
+- Geometry controls: 60 of 60 with OCCT readback, passed.
+- Paired seen replay, 588 cases (552 published prior, 36 opened fresh), 90 s
+  deadline unchanged: baseline 473 pass, candidate 473 pass, none gained, none
+  lost, in every one of the 33 phases. Holdouts were not opened.
+- Translated Sheets gate batches and import post-checks: 41 of 41 batches and
+  the seven import post-checks passed. The batches ran the whole workspace's
+  tests with all features on a92783eb (1,293 Rust tests in the core batches, 0
+  failed, 0 ignored; python/tests 315 passed, 2 skipped) besides the Sheets
+  suites. The background run was cut by this session's two-hour limit during
+  the last batch (exchange_closed_path_sweeps), with 40 passed; that batch's
+  partial output and log were moved to the receipts and the batch run again
+  from the start. It is not a retry of a failure.
+- The seven import post-checks passed at the third attempt, and the first two
+  were faults of this lane's translated runner, not of the kernel. Attempt 1
+  stopped before any check: the gate worktree had no .referee/takeover. The
+  published run's inputs were copied in from ~/.codex/worktrees/62b9 (1,543
+  files, each sha256 equal to the closed-path-bands manifest's). Attempt 2 ran
+  the 512-model replay and failed the paired audit on one row
+  (nist-extra-nist_ftc_08_asme1_ap242-e4-tg): the row's only difference from
+  the published baseline is the worktree path inside the OCCT probe's
+  traceback, written as /private/tmp/... while the runner gave the audit
+  /tmp/... (a symlink). The audit tool, unchanged, replaces only the root it is
+  given; given the real path it reports 512 cases, 0 changed, 0 lost matches.
+  The runner now passes the resolved path. Nothing else changed: no batch
+  script, deadline, tolerance, audit tool or source. Attempt 3 ran all seven
+  from the start.
+
+Also run on a92783eb: cargo fmt --check; clippy --release --workspace
+--all-targets -D warnings, and with --all-features.
+
+An earlier gate run, on fbe6a389 (the third entry's commit), was abandoned and
+is NOT a pass: imports failed at the first attempt on timeouts and passed at
+the second; geometry controls passed; the paired replay failed its verify step
+(two lost, too-large-confirmation-08 and convex-confirmation-08, and three
+gained, all timeouts under load from other projects); 20 batches passed and the
+21st was stopped by the 15 GiB disk floor while other sessions were building.
+The run was dropped to gate the newer commit in one cycle rather than resumed.
+
+Parasolid on the teddy bear, through Onshape, is as in the third entry; the
+other session's Onshape work is its own.
+
+Still refused or not addressed: the vane on a spherical crown (the fault is
+found: sections on parallel planes chosen for a half-circle edge on the sign of
+a rounding error; the correction is d7334b96, local, 50 pass / 14 refused / 0
+wrong, not yet gated); skew alternating corners; consumed stopping faces;
+asymmetric seams; the drafted cross. The 13 cases without an adapter
+constructor need adapter work, which is not this lane's: conic, G2, elliptic
+and variable-radius sections among them. Of those the kernel already rounds
+the rim of a cylinder whose side is one rational B-spline to the bench's
+numbers (nurbs-cylinder-rim, probed in Rust, no test committed yet).
+
+Receipts, outside git: ~/openkernel-receipts/fillet-demo-20261224/
+(candidate-a2d5464d, candidate-a92783eb, candidate-d7334b96, logs/),
+~/openkernel-receipts/fillet-gates-a92783eb/ (scripts, logs, the interrupted
+batch) and ~/openkernel-receipts/fillet-gates-fbe6a389/ (the abandoned run).
