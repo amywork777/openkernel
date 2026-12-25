@@ -64,9 +64,10 @@ OpenKernel gets wrong; `results.json` has all 64.
 | OpenKernel at ceb90c4b | 31 | 33 | 0 | |
 | OpenKernel at a2956f5f | 34 | 30 | 0 | |
 | OpenKernel at 53abf2ce | 46 | 18 | 0 | |
+| OpenKernel at a92783eb | 49 | 15 | 0 | |
 | Open CASCADE 8.0.1 | 43 | 10 | 9 | 1 built unmeasured, 1 crashed |
 
-Seventeen cases moved and none was lost. Every STEP file of a case that
+Twenty cases moved and none was lost. Every STEP file of a case that
 passed at an earlier commit comes out the same, byte for byte, at each
 later one.
 
@@ -95,15 +96,26 @@ later one.
   refused before: every edge of a convex solid with flat faces is rounded
   as the solid shrunk by the radius and grown again, so a face too small
   for the ball leaves none and a plate two radii thick gets a full round.
+- `nearly-flat-ridge`, refused before: a ridge half a degree from flat,
+  rounded to a radius eighteen times the block. The fault was in the
+  Boolean, which told which side of an outline a point was on from the
+  outline's chords.
+- `half-round-groove-knife-edges`, refused before: the edges where a
+  wall runs tangent into a groove, the faces a half turn apart, were
+  taken for smooth. Open CASCADE refuses these.
+- `bezier-dome-one-edge`, refused before: the sides at the ends of the
+  edge lean against it, so the last of the round is made by balls that
+  rest on the freeform top past its border. Volume and area agree with
+  the bench's to five and one parts in a million million; Open CASCADE's
+  area is out by two parts in a million, which the bench marks wrong.
 
-Of the 18 refusals, 13 are cases the bench adapter has no constructor
+Of the 15 refusals, 13 are cases the bench adapter has no constructor
 for, one (`drafted-cross-inside-corners-run-into-its-rounds`) has no
-settled answer in the bench, and four are the kernel's:
-`half-round-groove-knife-edges`, `vane-on-a-spherical-crown`,
-`bezier-dome-one-edge` and `nearly-flat-ridge`. Open CASCADE passes 9
-cases that OpenKernel does not (2 the kernel refuses, 7 the adapter cannot
-build); OpenKernel passes 12 that Open CASCADE does not (10 it refuses, 2
-it gets wrong); 34 pass in both.
+settled answer in the bench, and one is the kernel's:
+`vane-on-a-spherical-crown`. Open CASCADE passes 8 cases that OpenKernel
+does not (1 the kernel refuses, 7 the adapter cannot build); OpenKernel
+passes 14 that Open CASCADE does not (10 it refuses, 3 it gets wrong, 1
+it crashes on); 35 pass in both.
 
 One wrong answer that the bench has no case for was found and fixed on
 the way. The round of a pocket's wall over a floor thinner than twice the
@@ -112,6 +124,13 @@ error (a floor 6 thick, corners of radius 8, a round of 4: volume too
 large by 3812). It was in the kernel before this work. The tool now stops
 half way to whatever lies behind the faces, and a blend whose tool shows
 in the result is refused (`crates/model/tests/blend_plan.rs`).
+
+A second kind turned up while knife edges were being made to work: two
+rounds larger than the groove between them, or a ball that touches the
+wall below the block, cut a creased solid with no error. It was never in
+a commit. The ball of a straight edge's tool must rest on the body
+somewhere along the edge, and those are refused
+(`crates/model/tests/blend_knife.rs`, `blend_rest.rs`).
 
 ## Making it again
 
