@@ -6,7 +6,7 @@ mod rail;
 const MAX_STOP_EXTENSION: f64 = 0.25;
 use super::{arc, boundary_fan, ellipse::length, surface_of, BlendError};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
-use openkernel_math::Vec3;
+use openkernel_math::{Interval, Vec3};
 use openkernel_topo::{Body, EdgeId};
 use std::collections::BTreeMap;
 
@@ -27,12 +27,172 @@ struct Ball {
     dr: f64,
 }
 
+/// The rail and the walls carried on past their own ends.
+///
+/// Where a stop is not square to the rail, the ball that makes the last
+/// of the round rests on a wall past the corner, and its section meets
+/// the rail past its end. A spline stops at its border, so the ball
+/// cannot be placed there on the wall as it is held.
+struct Beyond {
+    rail: Option<Curve>,
+    walls: [Option<Surface>; 2],
+}
+
+impl Beyond {
+    /// What a ball of the larger radius can need at the ends where a stop
+    /// leans: a few radii of each spline that ends there, and no more of
+    /// one than the stop search looks along the rail. Nothing if no stop
+    /// leans or no spline ends where one does.
+    fn of(body: &Body, edge: EdgeId, curve: &Curve, radii: [f64; 2]) -> Option<Self> {
+        let reach = 4. * radii[0].max(radii[1]);
+        let span = body.edge_interval(edge)?;
+        let ends = body.edge_ends(edge)?;
+        let &[a, b] = body.edge(edge).fins.as_slice() else {
+            return None;
+        };
+        let faces = [a, b].map(|fin| body.fin_face(fin));
+        let corners = [0., 1.].map(|s| curve.point_and_derivative(span.at(s)));
+        let leans = [0, 1].map(|i| {
+            let (corner, along) = corners[i];
+            let Some(along) = along.normalized() else {
+                return false;
+            };
+            boundary_fan(body, edge, faces, ends[i]).is_some_and(|stops| {
+                stops.iter().any(|stop| {
+                    (stop.surface.normal_near(corner))
+                        .map_or(true, |normal| normal.cross(along).norm() > 1e-6)
+                })
+            })
+        });
+        if leans == [false, false] {
+            return None;
+        }
+        let more = |speed: f64, width: f64| {
+            (reach / speed.max(f64::MIN_POSITIVE)).min(MAX_STOP_EXTENSION * width)
+        };
+        let rail = (|| {
+            let (spline, part) = match curve {
+                Curve::Nurbs(spline) => (spline, false),
+                Curve::Trimmed(trimmed) => match trimmed.basis() {
+                    Curve::Nurbs(spline) => (spline, true),
+                    _ => return None,
+                },
+                _ => return None,
+            };
+            if spline.is_periodic() || spline.is_closed() {
+                return None;
+            }
+            let domain = spline.domain();
+            let width = domain.high - domain.low;
+            // The rail's low end is its start unless it runs against the
+            // spline.
+            let forward = span.start <= span.end;
+            let [first, last] = if forward {
+                [span.start, span.end]
+            } else {
+                [span.end, span.start]
+            };
+            let low = if leans[usize::from(!forward)] && first - domain.low <= 1e-9 * width {
+                domain.low - more(spline.derivative(domain.low).norm(), width)
+            } else {
+                domain.low
+            };
+            let high = if leans[usize::from(forward)] && domain.high - last <= 1e-9 * width {
+                domain.high + more(spline.derivative(domain.high).norm(), width)
+            } else {
+                domain.high
+            };
+            if low == domain.low && high == domain.high {
+                // A part of a longer spline has the rest of it to go on along.
+                return part.then(|| Curve::Nurbs(spline.clone()));
+            }
+            let further = spline.extended(Interval::new(low, high)).ok()?;
+            Some(Curve::Nurbs(further))
+        })();
+        let walls = faces.map(|face| {
+            let Surface::Nurbs(wall) = surface_of(body, face)? else {
+                return None;
+            };
+            let (periodic, closed) = (wall.is_periodic(), wall.is_closed());
+            let domains = [wall.u_domain(), wall.v_domain()];
+            let shut = [periodic.0 || closed.0, periodic.1 || closed.1];
+            // The borders of the wall that a leaning end is on.
+            let mut on = [[false; 2]; 2];
+            for i in (0..2).filter(|&i| leans[i]) {
+                let (u, v) = wall.parameters_of(corners[i].0);
+                for (way, at) in [u, v].into_iter().enumerate() {
+                    let width = domains[way].high - domains[way].low;
+                    on[way][0] |= !shut[way] && at - domains[way].low <= 1e-9 * width;
+                    on[way][1] |= !shut[way] && domains[way].high - at <= 1e-9 * width;
+                }
+            }
+            // The slowest the wall leaves a border, which is where the
+            // least parameter covers the reach.
+            let slowest = |way: usize, at: f64| {
+                (0..=8)
+                    .map(|k| {
+                        let across = domains[1 - way].at(f64::from(k) / 8.);
+                        if way == 0 {
+                            wall.derivs(at, across).du.norm()
+                        } else {
+                            wall.derivs(across, at).dv.norm()
+                        }
+                    })
+                    .fold(f64::INFINITY, f64::min)
+            };
+            let further = [0, 1].map(|way| {
+                let domain = domains[way];
+                let width = domain.high - domain.low;
+                let by = |side: usize, at: f64| {
+                    if on[way][side] {
+                        more(slowest(way, at), width)
+                    } else {
+                        0.
+                    }
+                };
+                Interval::new(
+                    domain.low - by(0, domain.low),
+                    domain.high + by(1, domain.high),
+                )
+            });
+            if further == domains {
+                return None;
+            }
+            let wider = wall.extended(further[0], further[1]).ok()?;
+            Some(Surface::Nurbs(wider))
+        });
+        (rail.is_some() || walls.iter().any(Option::is_some)).then_some(Self { rail, walls })
+    }
+}
+
 pub(super) fn roll(
     body: &Body,
     edge: EdgeId,
     curve: &Curve,
     radii: [f64; 2],
 ) -> Result<Body, BlendError> {
+    let first = roll_within(body, edge, curve, radii, None);
+    // A roll that found no place for the ball, no end for the round or no
+    // smooth strip may have wanted more of a spline than there is. Where a
+    // stop leans at a spline's end, carry the spline on and roll once
+    // more. The round itself is still held to the walls as they are.
+    if !matches!(first, Err(BlendError::TooLarge(_))) {
+        return first;
+    }
+    let Some(beyond) = Beyond::of(body, edge, curve, radii) else {
+        return first;
+    };
+    roll_within(body, edge, curve, radii, Some(&beyond)).or(first)
+}
+
+fn roll_within(
+    body: &Body,
+    edge: EdgeId,
+    curve: &Curve,
+    radii: [f64; 2],
+    beyond: Option<&Beyond>,
+) -> Result<Body, BlendError> {
+    let curve = beyond.and_then(|b| b.rail.as_ref()).unwrap_or(curve);
     let bad = || BlendError::TooLarge(edge);
     let unsupported =
         || BlendError::Unsupported(edge, "a rail without two regular walls and usable stops");
@@ -54,6 +214,9 @@ pub(super) fn roll(
         return Err(unsupported());
     };
     let walls = [sa, sb];
+    // Where the ball is placed; the finished strip is checked against the
+    // walls themselves.
+    let reached = [0, 1].map(|k| beyond.and_then(|b| b.walls[k].as_ref()).unwrap_or(walls[k]));
     let [Some(wa), Some(wb)] = faces.map(|f| body.face_orientation(f)) else {
         return Err(unsupported());
     };
@@ -153,16 +316,16 @@ pub(super) fn roll(
         at.d1 = at.d1 * (delta * mapped.first);
         let speed = at.d1.norm();
         let tangent = at.d1.normalized()?;
-        let normal = |k: usize, p| Some(walls[k].normal_near(p)? * signs[k]);
+        let normal = |k: usize, p| Some(reached[k].normal_near(p)? * signs[k]);
         let normals = [normal(0, at.point)?, normal(1, at.point)?];
         let mut centre = at.point + solve([normals[0], normals[1], tangent], [-r, -r, 0.])?;
         // Solve both offset distances with a third equation fixing the
         // section plane. Differentiate all three for the centre velocity.
         for _ in 0..24 {
             let contact = |k: usize| {
-                let (x, y) = super::super::contact_parameters(walls[k], centre);
-                let n = walls[k].normal(x, y)? * signs[k];
-                Some((n, (walls[k].point(x, y) - centre).dot(n) - r))
+                let (x, y) = super::super::contact_parameters(reached[k], centre);
+                let n = reached[k].normal(x, y)? * signs[k];
+                Some((n, (reached[k].point(x, y) - centre).dot(n) - r))
             };
             let (na, da) = contact(0)?;
             let (nb, db) = contact(1)?;

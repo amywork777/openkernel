@@ -1153,6 +1153,23 @@ blend is refused as `TooLarge` if the ball's centre cannot be found, if
 either curve of touch or the surface turns back on itself, or if the ball
 reaches another edge of either face.
 
+An edge with ends beside a spline, or along one, is rolled the same way
+between the faces that stop it (`blend/variable/spline.rs`), and each
+trace across the ball's section is cut where it meets a stop. Where a
+stop is not square to the edge the last of the round is made by balls
+whose sections meet the edge past its end and which rest on a wall past
+the corner where the wall's face ends. A spline is held only as far as
+its border, and evaluating it further gives its border again, so a ball
+placed there touches the border and not the wall. When a roll is refused
+and a stop leans at an end where the rail or a wall is a spline that
+ends there, the roll is made once more with those splines carried on a
+few radii (`NurbsCurve::extended`, `NurbsSurface::extended`): their
+first and last spans go on as the polynomials they are, so points keep
+their parameters and the walls within their borders are the same
+surfaces. Only the ball is placed on the splines carried on; the
+finished strip is checked against the walls as they are held, and it
+lies within the stops, where those are the faces.
+
 A straight edge may also have a cylinder beside it whose axis runs along
 the edge: the long edges of a D-shaped bar, or the foot of a rod lying
 in a plate. Across the edge each face is then a line or a circle, the

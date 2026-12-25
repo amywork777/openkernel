@@ -567,6 +567,61 @@ impl NurbsCurve {
         )
     }
 
+    /// The same curve carried on beyond its ends to cover the range `to`,
+    /// which must hold the range it has. Its first and last spans go on
+    /// as the polynomials they are, so every point keeps its parameter. A
+    /// periodic curve cannot be carried on, and a rational one no further
+    /// than its weights stay positive.
+    pub fn extended(&self, to: Interval) -> Result<NurbsCurve> {
+        let curve = self.clamped()?;
+        let domain = curve.domain();
+        if to.low == domain.low && to.high == domain.high {
+            return Ok(curve);
+        }
+        if curve.periodic || !(to.low <= domain.low && to.high >= domain.high) {
+            return Err(GeomError::OutOfRange("range to carry a curve on over"));
+        }
+        let (p, n) = (curve.degree, curve.points.len());
+        let held = curve.knots.as_slice();
+        let moved = (held.iter().enumerate())
+            .map(|(k, &knot)| match k {
+                k if k <= p => to.low,
+                k if k >= n => to.high,
+                _ => knot,
+            })
+            .collect();
+        let knots = KnotVector::new(moved)?;
+        // The curve is one of those on the new knots: the one that agrees
+        // with its own polynomials at as many places as it has control
+        // points.
+        let sites = bspline::sites(knots.as_slice(), p);
+        let mut rows: Vec<Vec<Homogeneous>> = (sites.iter())
+            .map(|&t| {
+                let span = bspline::find_span(held, p, n, t);
+                let mut sum = [0.0; 4];
+                for (a, share) in bspline::basis(held, p, span, t).into_iter().enumerate() {
+                    let control = curve.control(span - p + a);
+                    for part in 0..4 {
+                        sum[part] += share * control[part];
+                    }
+                }
+                vec![sum]
+            })
+            .collect();
+        if !bspline::fit_through(knots.as_slice(), p, &sites, &mut rows) {
+            return Err(GeomError::OutOfRange("knots of a curve to carry on"));
+        }
+        if rows
+            .iter()
+            .any(|row| row[0][3].partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater))
+        {
+            return Err(GeomError::OutOfRange("weights of a curve carried on"));
+        }
+        let points = rows.iter().map(|row| xyz(row[0]) / row[0][3]).collect();
+        let weights = (self.weights.as_ref()).map(|_| rows.iter().map(|row| row[0][3]).collect());
+        NurbsCurve::new(p, knots, points, weights)
+    }
+
     /// The same curves given one degree, one parameter range and one knot
     /// vector, so that a surface can be put through them: each is clamped,
     /// raised to the highest degree among them, laid over the range of
@@ -1167,6 +1222,84 @@ mod tests {
         ];
         let weights = vec![1.0, 0.5, 2.0, 1.0, 3.0, 0.7, 1.0];
         NurbsCurve::new(3, knots, points, Some(weights)).unwrap()
+    }
+
+    #[test]
+    fn a_curve_carried_on_is_the_same_curve_and_its_end_spans_go_on() {
+        // A cubic Bézier is one polynomial, which is known everywhere.
+        let p = [
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.0, 2.0, 0.0),
+            Vec3::new(3.0, 2.0, 1.0),
+            Vec3::new(4.0, 0.0, 0.0),
+        ];
+        let knots = KnotVector::bezier(3, 0.0, 1.0).unwrap();
+        let single = NurbsCurve::new(3, knots, p.to_vec(), None).unwrap();
+        let wider = single.extended(Interval::new(-0.5, 1.25)).unwrap();
+        assert_eq!(wider.domain(), Interval::new(-0.5, 1.25));
+        for i in 0..=70 {
+            let t = -0.5 + 1.75 * f64::from(i) / 70.0;
+            let s = 1.0 - t;
+            let exact = p[0] * (s * s * s)
+                + p[1] * (3.0 * t * s * s)
+                + p[2] * (3.0 * t * t * s)
+                + p[3] * (t * t * t);
+            assert!(wider.point(t).distance(exact) < 1e-13, "{t}");
+        }
+        // Several spans, with and without weights: within its range the
+        // curve is as it was, and beyond an end the end span goes on, so
+        // nothing jumps there, up to the third derivative that a knot
+        // would let jump.
+        let plain =
+            NurbsCurve::new(3, cubic().knots().clone(), cubic().points().to_vec(), None).unwrap();
+        // A curve with weights goes on only while its weights stay positive.
+        assert!(cubic().extended(Interval::new(-0.4, 4.7)).is_err());
+        for (curve, before, after) in [(cubic(), 0.05, 0.08), (plain, 0.4, 0.7)] {
+            let domain = curve.domain();
+            let to = Interval::new(domain.low - before, domain.high + after);
+            let wider = curve.extended(to).unwrap();
+            assert_eq!(wider.domain(), to);
+            assert_eq!(wider.is_rational(), curve.is_rational());
+            for i in 0..=200 {
+                let t = domain.at(f64::from(i) / 200.0);
+                let (a, b) = (curve.derivs(t), wider.derivs(t));
+                assert!(a.point.distance(b.point) < 1e-12, "{t}");
+                assert!(a.d1.distance(b.d1) < 1e-11, "{t}");
+                assert!(a.d2.distance(b.d2) < 1e-10, "{t}");
+            }
+            // Beyond an end the weighted points are the cubic of the end
+            // span, which four of its values fix.
+            for (from, to, at) in [
+                (domain.low, 1.0, domain.low - 0.8 * before),
+                (domain.high, 2.5, domain.high + 0.8 * after),
+            ] {
+                let nodes = [0.1, 0.4, 0.7, 0.9].map(|s| from + s * (to - from));
+                let (mut weighted, mut weight) = (Vec3::ZERO, 0.0);
+                for (k, &node) in nodes.iter().enumerate() {
+                    let mut share = 1.0;
+                    for (other, &elsewhere) in nodes.iter().enumerate() {
+                        if other != k {
+                            share *= (at - elsewhere) / (node - elsewhere);
+                        }
+                    }
+                    weighted += curve.point(node) * (curve.weight(node) * share);
+                    weight += curve.weight(node) * share;
+                }
+                let exact = weighted / weight;
+                assert!(wider.point(at).distance(exact) < 1e-10, "{at}");
+            }
+            // The range asked for must hold the range there is.
+            assert!(curve
+                .extended(Interval::new(domain.low + 0.1, domain.high))
+                .is_err());
+            assert_eq!(curve.extended(domain).unwrap().points(), curve.points());
+        }
+        // A periodic curve has nowhere to be carried on to.
+        let round = wrapped(3, false).with_periodic(true).unwrap();
+        let domain = round.domain();
+        assert!(round
+            .extended(Interval::new(domain.low - 1.0, domain.high))
+            .is_err());
     }
 
     #[test]
