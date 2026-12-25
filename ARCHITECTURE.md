@@ -217,6 +217,20 @@ stretch to the next sample is searched as well when the curve starts
 close enough to the surface to reach it: a ray from a point of a torus
 can go in and come out again before its second sample.
 
+Two rules keep a touch at an end where it is. A span's end that is on
+the surface as nearly as that is known (a hundredth of the tolerance) is
+a meeting there, whichever side rounding puts it on, and a change of
+sign between it and the next sample is that meeting and not another just
+inside. And a meeting where the curve grazes a spline surface, running
+in its tangent plane, is looked for on the surface's rim: beyond the rim
+the distance from a spline is the distance from the rim's tangent
+plane, which is nothing all along a curve in that plane, so the dip
+that is followed there has no bottom of its own. For each side of the
+spline that does not close on itself the nearest approach of the curve
+and that side is found, and where they cross within what is known, with
+the curve on the surface from the dip's meeting to there, the crossing
+is the meeting. A side the curve runs along without crossing is not one.
+
 A circle or an ellipse against a plane is `a cos t + b sin t = h`, and
 touches where `h` is the amplitude: the touch is then the extremum
 itself, since crossings looked for either side of it are a short spurious
@@ -274,7 +288,13 @@ parameter. The curves are then `NurbsSurface::iso_curve` at those
 values: whole rings of a surface of revolution cut square to its axis,
 its meridians cut through the axis, the rulings of a ruled surface. A
 spline that changes sign fewer times than its factors do, or comes to
-zero without crossing, is not decided this way.
+zero without crossing, is not decided this way. An end of the surface
+whose height is nothing, as nearly as a height is known (a hundredth of
+the tolerance), is in the plane, and the curve is that end: where the
+surface touches the plane along its end, as a blend's face does the face
+it runs into, the height just inside grows as the square of how far in,
+and a zero rounded to the far side would otherwise put a crossing short
+of the end by the square root of the rounding.
 
 A plane parallel to the axis of a ring torus can cut one or two complete
 ovals away from tangencies. The meridian radius and the plane offset
@@ -290,20 +310,34 @@ Other pairs use the following marching procedure.
 2. a cell that could hide a closed curve smaller than itself is quartered,
    to a depth of 14. A cell is clear when its corners are further from the
    other surface than the cell is wide, or when the slope of the distance
-   keeps its direction across it;
-3. each curve is followed from a point on it by stepping along
+   keeps its direction across it. Before a cell is quartered its corners'
+   distances from a spline are taken to the nearest points the spline
+   has: the signed distance is measured along the normal and is nothing
+   all over the tangent planes of the spline's rim, where the spline
+   itself is far away;
+3. a side of the window all of whose samples are in `b` (to the `1e-11`
+   of the window's size that ends of curves are held to) with the
+   surfaces tangent there touches `b` all along. Its samples are on
+   neither side of `b`: no sign change is read from them and they are
+   left out of a cell's test for a steady slope. The distance beside such
+   a side grows as the square of how far off it, so its sign at the side
+   is rounding's;
+4. each curve is followed from a point on it by stepping along
    `normal_a × normal_b` and pulling the step back onto both surfaces, with
    the step shortened where the curve turns, until it closes or leaves the
    window, where it is landed exactly on the window's edge. A step that
    lands outside the window is pulled and shortened like any other, since
    beside a saddle the curve may turn back before the edge;
-4. a start that lies on a curve already followed is dropped.
+5. a start that lies on a curve already followed is dropped.
 
 The result is an `IntersectionCurve`: chart points with tangents, and
 between them a point is found by a short Newton pull onto both surfaces,
 so the curve is exact to the solver's precision everywhere and not an
-interpolation. Tangent contact along a curve and surfaces that touch at a
-point are not handled yet and are reported as errors.
+interpolation. Tangent contact along a curve inside the window and
+surfaces that touch at a point are not handled yet and are reported as
+errors: a chart point needs the normals to differ, so a curve cannot
+yet end where the surfaces touch, as the one between two blends that
+both leave the same face does.
 
 ## 5. Topology (`openkernel-topo`, `crates/topo`)
 
@@ -1038,6 +1072,15 @@ itself.
   on the same surfaces as the whole turn. A corner on the axis is one
   vertex, so a cone comes to its apex and a slice of a ball to its poles
   through loops of three and two edges. Two flat faces close the ends.
+- `taper(&profile, apex, share)` draws it toward a point off its plane:
+  the solid between the profile and a copy of it `share` of the way out
+  from the apex, a frustum of the cone over the profile, or the whole
+  cone for a share of nought. A straight side makes a plane and a spline
+  the ruled surface between itself and its copy, which is the cone over
+  it exactly. Where the solid comes to a point its sides are loops of
+  three edges, and a spline side's surface closes to that point. Arcs
+  are refused, since the cone over one is round only from a point on its
+  axis.
 
 A profile that is one closed spline has no corners. Its faces lie between
 ring edges with no vertices, as a cylinder's do, and turned all the way
@@ -1309,6 +1352,73 @@ come to a point where their flats cross, and a block with every edge
 chamfered has 18 faces, 48 edges and 32 vertices. A tool runs on past a
 slanted end as a blend's does. A distance larger than the faces is not
 looked for.
+
+`blend_edges_with_section(&body, &edges, on_face, on_other, &section)`
+makes a blend whose section is not an arc of a circle, and makes it as a
+chamfer: the same two lines on the faces, the same tool, with a curve
+where the chamfer's outline has its flat
+(`crates/model/src/blend/section.rs`). The curve is one Bézier span in
+the plane across the edge, laid out from the section's two ends and its
+corner, the point where the faces' tangents at those ends cross, which
+is the edge itself between flat faces and lies off it beside a cylinder.
+`BlendSection::Conic { rho }` is the conic with the corner for its
+middle control point and `rho / (1 − rho)` for that point's weight, so
+that it crosses the line from the middle of its chord to the corner
+`rho` of the way along. `Elliptic` is the conic whose middle weight is
+the cosine of half the angle the section turns through: an arc of a
+circle when the ends are equally far from the corner, and that circle
+stretched when they are not. `Curvature` is a quartic whose second and
+fourth control points are half way to the corner and whose middle one
+stands off each tangent by 4/3 of the face's curvature times the square
+of that half, which gives the curve the face's own curvature at each
+end; between flat faces the middle point is the corner and the curve
+sets off straight. `Bezier` takes control points, and weights if wanted,
+in the frame of the corner and the two ends, the first end being the
+one on the face named with the edge, and no point may lie
+outside that triangle, so the tool stays inside the chamfer's reach. The
+new face is the section carried along a straight edge or turned about
+the axis of a circular one, a spline surface either way. Blends that
+meet at a corner where every edge bends the same way cut each other as
+chamfers do, which two that share a face cannot yet do: both touch that
+face, the curve they meet in ends where their ends on it cross, and
+there they touch each other (§4.1). They are refused. Two that turn a
+corner whose third edge bends the other
+way are refused, since the piece a chamfer puts there is flat. A
+section along an edge that is not a line or a circle is not made. Beside
+a cylinder a section has to leave the cylinder to the side its far end
+is on: one flatter there than the cylinder would come out through it
+before turning back in, and is refused as a profile that cannot be
+made. Along each of the two lines where it ends the new face only
+touches the face it runs into, which is what the two rules for a
+touching end in §4.1 are for.
+
+`blend_edges_with_tapered_section` lets the section grow or shrink
+evenly along a straight edge between flat faces: the distances given
+hold at one end of the edge, and at the other both are a ratio of them.
+Every section is then the first one made larger or smaller about the
+edge, and the tool is a piece of the cone over the first section from
+the point of the edge's line where the distances would come to nothing
+(`taper` in `crates/model/src/sweep.rs`, which draws a profile toward a
+point: a flat face for each straight side and, for a spline side, the
+ruled surface between the spline and its smaller copy, which is exact).
+A tool that runs on past a slanted end goes on growing or shrinking as
+it does, so how far it runs is solved for and not read off the end's
+own section. A ratio of nought brings the tool, and the blend, to a
+point at the far vertex. `blend_tapered(&body, edge, radii)` is that
+with the section an arc of a circle and the distances those at which a
+circle of each radius touches the two faces: a round whose sections
+square to the edge are circular, part of a cone that is not round,
+where `blend_variable` gives the envelope of balls of the same radii.
+Given part of a circular edge between planes, cylinders and cones about
+its axis that ends at flat faces, `blend_tapered` changes the radius
+evenly with the angle round the axis and makes every section through
+the axis an arc of a circle touching both faces. That is the surface
+`blend_variable` fits there (`crates/model/src/blend/variable/arc.rs`)
+with each ball's circle of contact stood upright in the plane through
+the axis, where the envelope has it leaning away from the way the
+radius grows; it is fitted and sewn in the same way, to a tenth of the
+body's resolution, and is not exact. A radius of nought at an end is
+refused there.
 
 A ball rolled along a straight edge between planes touches each a fixed
 distance from the edge. A face that is a strip between that edge and

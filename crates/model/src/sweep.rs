@@ -533,6 +533,166 @@ pub fn extrude(profile: &Profile, along: Vec3) -> Result<Body, ModelError> {
     solid.finish(&extremes)
 }
 
+/// The solid between a profile and a copy of it drawn toward a point or
+/// away from it: a piece of the cone over the profile from `apex`.
+///
+/// Each point of the copy is `share` of the way from the apex to its point
+/// of the profile. A share of a half is a frustum that ends half way to
+/// the apex, a share of two one that ends as far beyond the profile as
+/// the apex is before it, and a share of nought the whole cone, which
+/// comes to a point at the apex. The apex must be off the profile's plane
+/// and the share not one.
+///
+/// A straight side makes a flat face, a triangle where the solid comes to
+/// a point, and a spline side a ruled spline face, part of the cone over
+/// the spline. Arcs and outlines that are one closed spline are not
+/// drawn.
+pub fn taper(profile: &Profile, apex: Point3, share: f64) -> Result<Body, ModelError> {
+    const ARC: ModelError = ModelError::Unsupported("an arc drawn toward a point");
+    const SIZE: ModelError = ModelError::BadDimension("taper");
+    let n = profile.normal;
+    let start = profile.sides[0].0;
+    let height = (apex - start).dot(n);
+    if !(share.is_finite() && share >= 0.0 && (share - 1.0).abs() > NEAR && height.abs() > NEAR) {
+        return Err(SIZE);
+    }
+    if profile.ring().is_some() {
+        return Err(ModelError::Unsupported(
+            "a closed spline drawn toward a point",
+        ));
+    }
+    // The end that is lower along the normal is the bottom. From the
+    // profile to its copy each point goes 1 − share of the way to the apex.
+    let factors = if height * (1.0 - share) > 0.0 {
+        [1.0, share]
+    } else {
+        [share, 1.0]
+    };
+    let place = |p: Point3, factor: f64| apex + (p - apex) * factor;
+    let drawn = |spline: &NurbsCurve, factor: f64| -> Result<NurbsCurve, ModelError> {
+        if factor == 1.0 {
+            return Ok(spline.clone());
+        }
+        Ok(match Transform::scaling(apex, factor) {
+            Some(scale) => spline.transformed(&scale),
+            // All of it is at the apex.
+            None => NurbsCurve::new(
+                spline.degree(),
+                spline.knots().clone(),
+                vec![apex; spline.points().len()],
+                spline.weights().map(<[f64]>::to_vec),
+            )?,
+        })
+    };
+    let count = profile.sides.len();
+    let mut solid = Solid::new();
+    let mut extremes: Vec<Point3> = (profile.spline_points())
+        .flat_map(|p| factors.map(|factor| place(p, factor)))
+        .collect();
+    let x_axis = n
+        .any_perpendicular()
+        .ok_or(ModelError::BadProfile("the normal has no length"))?;
+    // The corners of each end, which are one corner where it is the apex.
+    let mut corners = |solid: &mut Solid, factor: f64| -> Vec<VertexId> {
+        let mut vertex = |p: Point3| {
+            extremes.push(p);
+            let point = solid.body.add_point(p);
+            solid.body.add_vertex(point)
+        };
+        if factor == 0.0 {
+            return vec![vertex(apex); count];
+        }
+        (profile.sides.iter())
+            .map(|&(from, _)| vertex(place(from, factor)))
+            .collect()
+    };
+    let low = corners(&mut solid, factors[0]);
+    let high = corners(&mut solid, factors[1]);
+    // The edges along the profile at each end, each running the way the
+    // profile does, and none where the end is the apex.
+    let rim = |solid: &mut Solid, i: usize, factor: f64, ends: [VertexId; 2]| {
+        if factor == 0.0 {
+            return Ok::<Option<EdgeId>, ModelError>(None);
+        }
+        let (from, side) = profile.sides[i];
+        let curve = match side {
+            Side::Line { to } => {
+                let line = Line::new(place(from, factor), (to - from) / from.distance(to))?;
+                solid.body.add_curve(line, Sense::Positive)
+            }
+            Side::Spline { index, .. } => {
+                let spline = drawn(&profile.splines[index], factor)?;
+                solid.body.add_curve(spline, Sense::Positive)
+            }
+            Side::Arc { .. } => return Err(ARC),
+        };
+        Ok(Some(solid.body.add_edge(Some(ends), Some(curve))))
+    };
+    let mut bottoms = Vec::with_capacity(count);
+    let mut tops = Vec::with_capacity(count);
+    let mut uprights = Vec::with_capacity(count);
+    for i in 0..count {
+        let next = (i + 1) % count;
+        bottoms.push(rim(&mut solid, i, factors[0], [low[i], low[next]])?);
+        tops.push(rim(&mut solid, i, factors[1], [high[i], high[next]])?);
+        let from = profile.sides[i].0;
+        let (foot, head) = (place(from, factors[0]), place(from, factors[1]));
+        let line = Line::new(foot, (head - foot).normalized().ok_or(SIZE)?)?;
+        let curve = solid.body.add_curve(line, Sense::Positive);
+        uprights.push(solid.body.add_edge(Some([low[i], high[i]]), Some(curve)));
+    }
+
+    // The ends. An end at the apex has no face.
+    let whole = |edges: &[Option<EdgeId>]| edges.iter().copied().collect::<Option<Vec<EdgeId>>>();
+    if let Some(edges) = whole(&bottoms) {
+        let bottom = solid.outward_face(Plane::new(place(start, factors[0]), -n, x_axis)?);
+        let uses: Vec<(EdgeId, Sense)> = (edges.iter().rev())
+            .map(|&edge| (edge, Sense::Negative))
+            .collect();
+        solid.add_loop(bottom, &uses)?;
+    }
+    if let Some(edges) = whole(&tops) {
+        let top = solid.outward_face(Plane::new(place(start, factors[1]), n, x_axis)?);
+        let uses: Vec<(EdgeId, Sense)> =
+            edges.iter().map(|&edge| (edge, Sense::Positive)).collect();
+        solid.add_loop(top, &uses)?;
+    }
+
+    // The sides, as an extrusion's: the way out is to the right of travel.
+    for i in 0..count {
+        let next = (i + 1) % count;
+        let (from, side) = profile.sides[i];
+        let middle = profile.point_on(from, side, 0.5);
+        let (foot, head) = (place(middle, factors[0]), place(middle, factors[1]));
+        let up = head - foot;
+        let surface: Surface = match side {
+            Side::Spline { index, .. } => {
+                let spline = &profile.splines[index];
+                let ends = [drawn(spline, factors[0])?, drawn(spline, factors[1])?];
+                NurbsSurface::skin(&ends, None, 1)?.into()
+            }
+            Side::Line { to } => {
+                let travel = to - from;
+                let outward = travel.cross(up).normalized().ok_or(SIZE)?;
+                // The side's own corner is on its face, whichever end is
+                // the profile's.
+                Plane::new(from, outward, travel.normalized().unwrap_or(x_axis))?.into()
+            }
+            Side::Arc { .. } => return Err(ARC),
+        };
+        let outward = profile.tangent(from, side, 0.5).cross(up);
+        let sense = facing(&surface, foot.lerp(head, 0.5), outward);
+        let face = solid.face(surface, sense);
+        let mut uses = Vec::with_capacity(4);
+        uses.extend(bottoms[i].map(|edge| (edge, Sense::Positive)));
+        uses.push((uprights[next], Sense::Positive));
+        uses.extend(tops[i].map(|edge| (edge, Sense::Negative)));
+        uses.push((uprights[i], Sense::Negative));
+        solid.add_loop(face, &uses)?;
+    }
+    solid.finish(&extremes)
+}
+
 /// The axis a profile is turned about, and what is measured from it.
 struct Turning {
     origin: Point3,

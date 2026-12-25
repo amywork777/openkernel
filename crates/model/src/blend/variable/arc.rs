@@ -1,11 +1,19 @@
 //! Canal surface along a circular edge. Use the actual envelope circle
-//! of the moving sphere, then trim it to the two stop planes.
+//! of the moving sphere, then trim it to the two stop planes. Or, with
+//! `through`, the circles that touch both walls in the planes through the
+//! edge's axis: the balls' great circles there, which the envelope leans
+//! away from wherever the radius is changing.
 use super::{stop, BlendError, End, Rolled, Shape};
 use openkernel_geom::{Curve, KnotVector, NurbsSurface, Surface};
 use openkernel_math::Vec3;
 use openkernel_topo::{check, Body, EdgeId, Sense, VertexId};
 
-pub(super) fn roll(body: &Body, held: &Rolled, radii: [f64; 2]) -> Result<Body, BlendError> {
+pub(super) fn roll(
+    body: &Body,
+    held: &Rolled,
+    radii: [f64; 2],
+    through: bool,
+) -> Result<Body, BlendError> {
     let edge = held.edge;
     let bad = BlendError::TooLarge(edge);
     let unsupported = |why| BlendError::Unsupported(edge, why);
@@ -50,7 +58,11 @@ pub(super) fn roll(body: &Body, held: &Rolled, radii: [f64; 2]) -> Result<Body, 
             return None;
         }
         let velocity = tangent * rho + rotate(c) * rate;
-        let normal = envelope(velocity, rate, start.normals.map(|n| rotate(n) * sign), s)?;
+        // A ball that neither grows nor shrinks touches along its great
+        // circle across the way it goes, which is the section through
+        // the axis.
+        let lean = if through { 0. } else { rate };
+        let normal = envelope(velocity, lean, start.normals.map(|n| rotate(n) * sign), s)?;
         Some(centre + radial * radius + (rotate(c) + normal) * r)
     };
     fit(

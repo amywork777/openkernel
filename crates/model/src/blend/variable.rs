@@ -216,6 +216,20 @@ pub(super) fn free_form_ring(body: &Body, edge: EdgeId) -> bool {
         })
 }
 
+/// Rounds part of a circular edge between its two stops with a radius
+/// that changes evenly with the angle round the edge's axis, from
+/// `radii[0]` at the edge's first end to `radii[1]` at its second. The
+/// sections in the planes through the axis are arcs of circles that
+/// touch both faces, where [`blend_variable`] has the faces touched by
+/// balls. The surface is fitted, as there.
+pub(crate) fn round_through_axis(
+    body: &Body,
+    held: &Rolled,
+    radii: [f64; 2],
+) -> Result<Body, BlendError> {
+    arc::roll(body, held, radii, true)
+}
+
 /// Blend an edge with rolling-ball radii at its two stored ends.
 /// On open edges radius varies linearly with distance. On a closed
 /// spline ring the two values apply at the curve seam and half a lap away.
@@ -259,7 +273,7 @@ pub fn blend_variable(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body
     let held = analyse(body, edge)?;
     let unsupported = |what| BlendError::Unsupported(edge, what);
     if matches!(held.shape, Shape::Arc { .. }) {
-        return arc::roll(body, &held, radii);
+        return arc::roll(body, &held, radii, false);
     }
     let Shape::Straight { ends } = held.shape else {
         return Err(unsupported("different end radii on a closed ring"));

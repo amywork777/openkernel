@@ -21,16 +21,18 @@ mod network;
 pub use network::{blend_setback_network, blend_variable_network};
 mod rectangular;
 mod rim;
+pub(crate) mod section;
 mod swing;
 pub use corner::blend_corner;
 mod variable;
+pub(crate) use variable::round_through_axis;
 pub use variable::{blend_variable, blend_variable_chain};
 
 use crate::boolean::{subtract, unite, BooleanError};
 use crate::primitives::{ModelError, Solid};
 use crate::query::{Enclosure, Probe};
 use crate::rolled::{is_ring, roll_ring};
-use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
+use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, ProfileSide};
 use openkernel_geom::{Circle, Cone, Curve, Cylinder, Line, Plane, Sphere, Surface, Torus};
 use openkernel_math::{Point3, Vec3};
 use openkernel_topo::{Body, BodyKind, EdgeId, FaceId, Sense, VertexId};
@@ -323,6 +325,19 @@ impl Rolled {
         join: ProfileSide,
     ) -> Result<Profile, ModelError> {
         let (ProfileSide::Line { to: second } | ProfileSide::Arc { to: second, .. }) = join;
+        self.tool_outline(point, along, [first, second], join.into())
+    }
+
+    /// As [`Rolled::tool_profile`], for a join that may be a spline: from
+    /// `ends[0]` on the first face to `ends[1]` on the second.
+    pub(crate) fn tool_outline(
+        &self,
+        point: Point3,
+        along: Vec3,
+        ends: [Point3; 2],
+        join: ProfileCurve,
+    ) -> Result<Profile, ModelError> {
+        let [first, second] = ends;
         let side = |k: usize, from: Point3, to: Point3| match self.walls[k] {
             Wall::Flat => ProfileSide::Line { to },
             Wall::Round { axis, .. } => {
@@ -334,10 +349,14 @@ impl Rolled {
                 }
             }
         };
-        Profile::new(
+        Profile::with_curves(
             point,
             along,
-            &[side(0, point, first), join, side(1, second, point)],
+            &[
+                side(0, point, first).into(),
+                join,
+                side(1, second, point).into(),
+            ],
         )
     }
 

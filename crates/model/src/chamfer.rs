@@ -10,10 +10,12 @@
 //! ordinary booleans, so chamfers that meet at a corner cut each other
 //! there and the corner comes to a point where their flats cross.
 
-use crate::blend::mitre::{at_face, mitre, Reach};
+use crate::blend::mitre::{at_face, mitre, Mitre, Reach};
+use crate::blend::section::{BlendSection, Ends};
 use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
 use crate::boolean::{intersect, subtract, unite};
-use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
+use crate::primitives::ModelError;
+use crate::sweep::{extrude, revolve, revolve_through, taper, Profile, ProfileCurve, ProfileSide};
 use openkernel_geom::{intersect_curve_surface, Curve, Line};
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, VertexId};
@@ -22,11 +24,22 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Sines of angles below this are zero.
 const FLAT: f64 = 1e-9;
 
+const TURNING: &str =
+    "blends with a section of their own that turn a corner whose third edge bends the other way";
+
+const STRAIGHT: &str = "a tapering blend along an edge that is not a straight one between planes";
+
 /// An edge to chamfer and how far the flat reaches across each face.
 struct Cut {
     held: Rolled,
     /// Across the faces in the order of `held.faces`.
     distances: [f64; 2],
+    /// What joins the two faces where it is not a flat: the section of a
+    /// blend that has one of its own (`blend_edges_with_section`).
+    join: Option<BlendSection>,
+    /// The end of the edge at which the distances are as given, and what
+    /// they are multiplied by at its other end, if they change along it.
+    taper: Option<(VertexId, f64)>,
 }
 
 impl Cut {
@@ -105,11 +118,52 @@ impl Cut {
             self.held.edge,
             "an edge with no direction across it",
         ))?;
-        let end = |k: usize| self.setback(point, k, across[k]).map(|pair| pair.0);
-        let (first, second) = (end(0)?, end(1)?);
+        let end = |k: usize| self.setback(point, k, across[k]);
+        let ((first, from_first), (second, from_second)) = (end(0)?, end(1)?);
+        let join = match &self.join {
+            None => ProfileSide::Line { to: second }.into(),
+            Some(shape) => {
+                let curvature = |k: usize, at: Point3| match self.held.walls[k] {
+                    Wall::Flat => Vec3::ZERO,
+                    Wall::Round { axis, radius } => {
+                        (self.held.across(point, axis) - at) / (radius * radius)
+                    }
+                };
+                let ends = Ends {
+                    at: [first, second],
+                    leaving: [from_first, from_second],
+                    curvature: [curvature(0, first), curvature(1, second)],
+                };
+                // A section that cannot be placed has ends too far round
+                // its walls for their tangents to cross behind them.
+                let curve = (shape.curve(&ends)).ok_or(BlendError::TooLarge(self.held.edge))?;
+                // A section leaves a round wall along it and has to keep to
+                // the side of it that its far end is on. One flatter there
+                // than the wall would cross it, and would not be a blend.
+                for k in 0..2 {
+                    let Wall::Round { axis, radius } = self.held.walls[k] else {
+                        continue;
+                    };
+                    let centre = self.held.across(point, axis);
+                    let off = |p: Point3| p.distance(centre) - radius;
+                    let far = off(ends.at[1 - k]);
+                    let domain = curve.domain();
+                    let crosses = (1..64).any(|i| {
+                        let p = curve.point(domain.at(i as f64 / 64.0));
+                        off(p) * far.signum() < -1e-12 * radius
+                    });
+                    if far.abs() <= 1e-12 * radius || crosses {
+                        return Err(BlendError::Tool(ModelError::BadProfile(
+                            "a blend's section crosses the round face it leaves",
+                        )));
+                    }
+                }
+                ProfileCurve::Spline(curve)
+            }
+        };
         Ok(self
             .held
-            .tool_profile(point, along, first, ProfileSide::Line { to: second })?)
+            .tool_outline(point, along, [first, second], join)?)
     }
 
     /// The steps from the edge to where the flat meets the faces.
@@ -133,6 +187,12 @@ impl Cut {
 /// chamfer runs out through them, and the tool reaches far enough to
 /// clear them. Where one faces back, the chamfer stops at the vertex.
 fn run_on(body: &Body, cut: &Cut, vertex: VertexId, leaving: Vec3) -> f64 {
+    run_on_rate(body, cut, vertex, leaving) * cut.reach()
+}
+
+/// How far a tool runs on past a vertex (see [`run_on`]) for each unit that
+/// it reaches across its faces.
+fn run_on_rate(body: &Body, cut: &Cut, vertex: VertexId, leaving: Vec3) -> f64 {
     let position = body.position(vertex);
     let mut steepest: f64 = 0.0;
     for edge in body.edges_at(vertex) {
@@ -154,7 +214,106 @@ fn run_on(body: &Body, cut: &Cut, vertex: VertexId, leaving: Vec3) -> f64 {
         // Square to the edge: the tool ends flush with the face.
         return 0.0;
     }
-    1.25 * cut.reach() * steepest + 0.25 * cut.reach()
+    1.25 * steepest + 0.25
+}
+
+/// The tool of a cut whose distances change evenly along its straight edge,
+/// from those given at `from` to `ratio` times them at the other end: a
+/// piece of the cone over its section from the point of the edge's line
+/// where they would come to nothing.
+fn tapering(
+    body: &Body,
+    cuts: &BTreeMap<EdgeId, Cut>,
+    cut: &Cut,
+    ends: [VertexId; 2],
+    (from, ratio): (VertexId, f64),
+) -> Result<Body, BlendError> {
+    let held = &cut.held;
+    let ends = if ends[0] == from {
+        ends
+    } else {
+        [ends[1], ends[0]]
+    };
+    let [start, end] = ends.map(|v| body.position(v));
+    let length = start.distance(end);
+    let along = (end - start) / length;
+    let across = held.across_faces().ok_or(BlendError::Unsupported(
+        held.edge,
+        "an edge with no direction across it",
+    ))?;
+    // The section a length along the edge from the start is the one given
+    // made larger or smaller by 1 + slope × length.
+    let slope = (ratio - 1.0) / length;
+    let own = |size: f64| Reach {
+        held,
+        steps: [0, 1].map(|k| across[k] * (cut.distances[k] * size)),
+        round: false,
+    };
+    // Where the tool ends, as lengths along the edge from its start, and how
+    // large its section is there.
+    let mut stations = [(0.0, 1.0), (length, ratio)];
+    let mut mitres = [None, None];
+    for (k, (v, sign)) in [(ends[0], -1.0), (ends[1], 1.0)].into_iter().enumerate() {
+        let (at, size) = stations[k];
+        if size <= 0.0 {
+            // The blend comes to a point here, and so does its tool.
+            continue;
+        }
+        let leaving = along * sign;
+        let others = cuts.values().filter_map(Cut::contacts);
+        if mitre(body, v, &own(size), others).is_some() {
+            return Err(BlendError::Unsupported(held.edge, TURNING));
+        }
+        // How far the tool runs on past this end if its section is of a
+        // size there, and the plane it ends in if it ends in a face's.
+        let past = |size: f64| -> (f64, Option<Mitre>) {
+            match at_face(body, v, &own(size), cuts.values().map(|c| &c.held), leaving) {
+                Some(mitre) => (mitre.past, Some(mitre)),
+                None => (
+                    run_on_rate(body, cut, v, leaving) * cut.reach() * size,
+                    None,
+                ),
+            }
+        };
+        // That is in proportion to the size, and the size goes on changing
+        // past the end: run = first × (size + slope × sign × run) / size.
+        let (first, _) = past(size);
+        let rate = first / size * slope * sign;
+        if rate >= 1.0 - FLAT {
+            return Err(BlendError::TooLarge(held.edge));
+        }
+        let run = first / (1.0 - rate);
+        if run > 0.0 {
+            let size = size + slope * sign * run;
+            let (run, met) = past(size);
+            stations[k] = (at + sign * run, size);
+            mitres[k] = met;
+        }
+    }
+    // The cone over the larger end, as far as the smaller.
+    let (large, small) = if stations[0].1 >= stations[1].1 {
+        (stations[0], stations[1])
+    } else {
+        (stations[1], stations[0])
+    };
+    let shaped = Cut {
+        held: held.clone(),
+        distances: cut.distances.map(|d| d * large.1),
+        join: cut.join.clone(),
+        taper: None,
+    };
+    let section = shaped.section(start + along * large.0, along)?;
+    // The far vertex itself where the blend comes to a point at it.
+    let apex = if ratio == 0.0 {
+        end
+    } else {
+        start + along * (length / (1.0 - ratio))
+    };
+    let mut tool = taper(&section, apex, small.1 / large.1)?;
+    for mitre in mitres.iter().flatten() {
+        tool = mitre.cut(&tool)?;
+    }
+    Ok(tool)
 }
 
 /// A cut carried on past one of its ends, along its line or round its arc.
@@ -196,6 +355,8 @@ impl Onward {
             cut: Cut {
                 held,
                 distances: cut.distances,
+                join: cut.join.clone(),
+                taper: None,
             },
             corner,
             ahead,
@@ -344,21 +505,40 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                     Cut {
                         held,
                         distances: cut.distances,
+                        join: cut.join.clone(),
+                        taper: None,
                     }
                     .section(start, tangent)
                 })?
             }
             Shape::Straight { ends } => {
+                if let Some(taper) = cut.taper {
+                    let tool = tapering(body, cuts, cut, ends, taper)?;
+                    tools.insert(held.edge, (held.convex, tool));
+                    continue;
+                }
                 let [start, end] = ends.map(|v| body.position(v));
                 let length = start.distance(end);
                 let along = (end - start) / length;
                 let own = cut.contacts();
-                let mitres = [(ends[0], -along), (ends[1], along)].map(|(v, leaving)| {
+                let mut mitres = [None, None];
+                for (k, (v, leaving)) in [(ends[0], -along), (ends[1], along)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let Some(own) = own.as_ref() else {
+                        continue;
+                    };
                     let others = cuts.values().filter_map(Cut::contacts);
-                    let own = own.as_ref()?;
-                    mitre(body, v, own, others)
-                        .or_else(|| at_face(body, v, own, cuts.values().map(|c| &c.held), leaving))
-                });
+                    let met = mitre(body, v, own, others);
+                    if met.is_some() && cut.join.is_some() {
+                        // Two flats meet in a plane; two curved sections
+                        // do so only if they are alike.
+                        return Err(BlendError::Unsupported(held.edge, TURNING));
+                    }
+                    mitres[k] = met
+                        .or_else(|| at_face(body, v, own, cuts.values().map(|c| &c.held), leaving));
+                }
                 let past = |k: usize, leaving: Vec3| match &mitres[k] {
                     Some(mitre) => mitre.past,
                     None => run_on(body, cut, ends[k], leaving),
@@ -402,7 +582,14 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
         .collect::<BTreeSet<_>>();
     let mut pieces = Vec::new();
     for vertex in corners {
-        pieces.extend(corner_piece(body, cuts, vertex)?);
+        let Some(piece) = corner_piece(body, cuts, vertex)? else {
+            continue;
+        };
+        // The piece is what two flats would both take.
+        if let Some(cut) = cuts.values().find(|cut| cut.join.is_some()) {
+            return Err(BlendError::Unsupported(cut.held.edge, TURNING));
+        }
+        pieces.push(piece);
     }
     let mut result = body.clone();
     for (convex, tool) in tools.values().chain(&pieces) {
@@ -455,6 +642,16 @@ fn ordered(
     }
 }
 
+/// A section given from `face` to the edge's other face, as it runs from
+/// the first of the edge's faces as they are held to the second.
+fn named_from(held: &Rolled, face: FaceId, section: &BlendSection) -> BlendSection {
+    if held.faces[0] == face {
+        section.clone()
+    } else {
+        section.from_other_face()
+    }
+}
+
 /// Cuts edges of a solid off with flats that reach the same distance
 /// across both faces of each edge.
 ///
@@ -480,6 +677,8 @@ pub fn chamfer_edges(body: &Body, edges: &[EdgeId], distance: f64) -> Result<Bod
             Cut {
                 held,
                 distances: [distance; 2],
+                join: None,
+                taper: None,
             },
         );
     }
@@ -500,9 +699,196 @@ pub fn chamfer_edges_by(
     for &(edge, face) in edges {
         let held = analysed(body, edge)?;
         let distances = ordered(&held, face, on_face, on_other)?;
-        cuts.insert(edge, Cut { held, distances });
+        cuts.insert(
+            edge,
+            Cut {
+                held,
+                distances,
+                join: None,
+                taper: None,
+            },
+        );
     }
     apply(body, &cuts)
+}
+
+/// Blends edges of a solid with a section that need not be an arc of a
+/// circle: a conic, a quarter of an ellipse, a curve that leaves each face
+/// with no jump in curvature, or a Bézier curve of the caller's own (see
+/// [`BlendSection`]).
+///
+/// The blend meets the face given with each edge along the line `on_face`
+/// from the edge, measured across it, and the edge's other face along the
+/// line `on_other` from it, and between the two has the section given. It
+/// is made as a chamfer is (see [`chamfer_edges`]), with the section where
+/// a chamfer has its flat, on the same edges: straight ones between planes
+/// or a plane and a cylinder along the edge, and circles and arcs between
+/// surfaces turned about their axis. A convex edge is cut away and a
+/// concave one filled in, and blends that meet at a corner where all the
+/// edges bend the same way cut each other. Two that turn a corner whose
+/// third edge bends the other way would have to be joined by a face of
+/// their own there, and are refused as `BlendError::Unsupported`.
+///
+/// The body is not changed: the result is a new body. The errors are those
+/// of a chamfer; a section that is not sound (a `rho` outside nought to
+/// one, control points outside the corner or not at its ends) is
+/// `BlendError::Tool`, and one whose ends are so far round a cylinder that
+/// the faces' tangents there do not cross is `BlendError::TooLarge`.
+pub fn blend_edges_with_section(
+    body: &Body,
+    edges: &[(EdgeId, FaceId)],
+    on_face: f64,
+    on_other: f64,
+    section: &BlendSection,
+) -> Result<Body, BlendError> {
+    let (on_face, on_other) = (sized(on_face)?, sized(on_other)?);
+    if !section.sound() {
+        return Err(BlendError::Tool(ModelError::BadProfile(
+            "a blend's section is not sound",
+        )));
+    }
+    let mut cuts = BTreeMap::new();
+    for &(edge, face) in edges {
+        let held = analysed(body, edge)?;
+        let distances = ordered(&held, face, on_face, on_other)?;
+        let join = Some(named_from(&held, face, section));
+        cuts.insert(
+            edge,
+            Cut {
+                held,
+                distances,
+                join,
+                taper: None,
+            },
+        );
+    }
+    apply(body, &cuts)
+}
+
+/// Blends straight edges between flat faces as [`blend_edges_with_section`]
+/// does, with a section that grows or shrinks evenly along each edge.
+///
+/// Each edge is given with one of its faces and one of its ends. At that
+/// end the blend meets the face `on_face` from the edge and the other face
+/// `on_other` from it, and at the edge's other end `ratio` times as far
+/// from it on both, so that every section across the edge is the first
+/// one made larger or smaller, and the blend's face is part of a cone
+/// over that section from a point of the edge's line. A ratio of nought
+/// brings the blend to a point at the far end, where the edge is left as
+/// it was. A ratio of one is a blend of one section all along.
+///
+/// The errors are those of [`blend_edges_with_section`]. A ratio that is
+/// negative or not finite is `BlendError::BadRadius`, and an edge that is
+/// not straight, a face beside it that is not flat or a vertex that is
+/// not one of its ends is `BlendError::Unsupported`. A blend whose tool
+/// would have to run on past a slanted end faster than its section grows
+/// there is `BlendError::TooLarge`.
+pub fn blend_edges_with_tapered_section(
+    body: &Body,
+    edges: &[(EdgeId, FaceId, VertexId)],
+    on_face: f64,
+    on_other: f64,
+    ratio: f64,
+    section: &BlendSection,
+) -> Result<Body, BlendError> {
+    let (on_face, on_other) = (sized(on_face)?, sized(on_other)?);
+    if !(ratio.is_finite() && ratio >= 0.0) {
+        return Err(BlendError::BadRadius);
+    }
+    if !section.sound() {
+        return Err(BlendError::Tool(ModelError::BadProfile(
+            "a blend's section is not sound",
+        )));
+    }
+    let mut cuts = BTreeMap::new();
+    for &(edge, face, vertex) in edges {
+        let held = analysed(body, edge)?;
+        let distances = ordered(&held, face, on_face, on_other)?;
+        let Shape::Straight { ends } = held.shape else {
+            return Err(BlendError::Unsupported(edge, STRAIGHT));
+        };
+        if held.has_round_wall() {
+            return Err(BlendError::Unsupported(edge, STRAIGHT));
+        }
+        if !ends.contains(&vertex) {
+            return Err(BlendError::Unsupported(
+                edge,
+                "a vertex given for a tapering blend that is not an end of its edge",
+            ));
+        }
+        let join = Some(named_from(&held, face, section));
+        cuts.insert(
+            edge,
+            Cut {
+                held,
+                distances,
+                join,
+                // Sections that differ by less than this are one section.
+                taper: ((ratio - 1.0).abs() > 1e-9).then_some((vertex, ratio)),
+            },
+        );
+    }
+    apply(body, &cuts)
+}
+
+/// Rounds a straight edge between flat faces with a radius that changes
+/// evenly along it, from `radii[0]` at the edge's first end to `radii[1]`
+/// at its second, so that every section square to the edge is an arc of a
+/// circle that touches both faces.
+///
+/// The round's face is part of a cone that is not a round one: it touches
+/// each face along a straight line, and its sections square to the edge
+/// are circles. [`crate::blend_variable`] gives the other meaning of a
+/// radius that changes, the faces touched by balls of those radii, whose
+/// sections are not circles. One radius may be nought: the round comes to
+/// a point at that end. Equal radii give [`crate::blend_edges`].
+///
+/// Part of a circular edge between planes, cylinders and cones about its
+/// axis, ending at flat faces, is rounded with a radius that changes
+/// evenly with the angle round the axis: every section in a plane through
+/// the axis is an arc of a circle that touches both faces. That surface
+/// is no spline, and is fitted to a tenth of the body's resolution.
+pub fn blend_tapered(body: &Body, edge: EdgeId, radii: [f64; 2]) -> Result<Body, BlendError> {
+    if !(radii.iter().all(|r| r.is_finite() && *r >= 0.0) && radii[0].max(radii[1]) > 0.0) {
+        return Err(BlendError::BadRadius);
+    }
+    if radii[0] == radii[1] {
+        return crate::blend_edges(body, &[edge], radii[0]);
+    }
+    let held = analysed(body, edge)?;
+    if matches!(held.shape, Shape::Arc { .. }) {
+        if radii[0].min(radii[1]) <= 0.0 {
+            return Err(BlendError::Unsupported(
+                edge,
+                "a round of a circular edge that comes to a point",
+            ));
+        }
+        return crate::blend::round_through_axis(body, &held, radii);
+    }
+    let (Shape::Straight { .. }, Some(ends)) = (&held.shape, body.edge_ends(edge)) else {
+        return Err(BlendError::Unsupported(edge, STRAIGHT));
+    };
+    let [first, second] = held.across_faces().ok_or(BlendError::Unsupported(
+        edge,
+        "an edge with no direction across it",
+    ))?;
+    // A circle of radius r between two lines that cross at an angle
+    // touches each r / tan(angle / 2) from where they cross.
+    let cosine = first.dot(second).clamp(-1.0, 1.0);
+    if 1.0 - cosine <= FLAT || 1.0 + cosine <= FLAT {
+        return Err(BlendError::Smooth(edge));
+    }
+    let back = ((1.0 + cosine) / (1.0 - cosine)).sqrt();
+    let (large, small) = if radii[0] > radii[1] { (0, 1) } else { (1, 0) };
+    let distance = radii[large] * back;
+    blend_edges_with_tapered_section(
+        body,
+        &[(edge, held.faces[0], ends[large])],
+        distance,
+        distance,
+        radii[small] / radii[large],
+        &BlendSection::Elliptic,
+    )
 }
 
 /// Cuts edges of a solid off with flats that reach `distance` across the
@@ -529,6 +915,8 @@ pub fn chamfer_edges_at_angle(
         let mut cut = Cut {
             held,
             distances: [distance; 2],
+            join: None,
+            taper: None,
         };
         let [first, second] = cut.held.across_faces().ok_or(BlendError::Unsupported(
             edge,

@@ -27,6 +27,7 @@ mod sweep;
 mod validity;
 
 pub use along::{sweep_along, SweepOptions};
+pub use blend::section::BlendSection;
 pub use blend::{
     blend_corner, blend_edges, blend_edges_ordered, blend_setback_network, blend_variable,
     blend_variable_chain, blend_variable_network, blend_vertex, BlendError, MixedOrder,
@@ -35,7 +36,10 @@ pub use boolean::{
     boolean, boolean_many, imprint, intersect, subtract, unite, BooleanError, BooleanMode,
     BooleanOp, BooleanOptions, MeasurementError, Measurements, MeshMeasurementModel,
 };
-pub use chamfer::{chamfer_edges, chamfer_edges_at_angle, chamfer_edges_by};
+pub use chamfer::{
+    blend_edges_with_section, blend_edges_with_tapered_section, blend_tapered, chamfer_edges,
+    chamfer_edges_at_angle, chamfer_edges_by,
+};
 pub use draft::{draft_faces, DraftError};
 pub use facet::{tessellate, FacetError, FacetOptions, Mesh};
 pub use heal::{heal_body, HealOptions, HealReport, HealedBody};
@@ -51,7 +55,7 @@ pub use query::{
     Probe, QueryError, RayHit, Separation,
 };
 pub use split::{split_by_plane, Halves};
-pub use sweep::{extrude, revolve, revolve_through, Profile, ProfileCurve, ProfileSide};
+pub use sweep::{extrude, revolve, revolve_through, taper, Profile, ProfileCurve, ProfileSide};
 pub use validity::solid_faults;
 
 #[doc(no_inline)]
