@@ -1,19 +1,21 @@
-//! Rounds the rim of a flat face whose neighbours stand square to it.
+//! Rounds the rim of a flat face whose neighbours all stand alike to it.
 //!
 //! The edges round a plate's top, a pocket's floor or the foot of a boss lie
-//! in one plane, and the walls beyond them stand straight up from it. There
-//! the ball that rolls along the rim keeps its centre at one height, and all
-//! that is left to find is a curve in the plane: the rim moved inwards by the
-//! radius. That holds whatever the rim is made of, lines, arcs or splines,
-//! and wherever two sides meet, smoothly or at a corner.
+//! in one plane, and the walls beyond them stand straight up from it, or all
+//! lean by the same draft. There the ball that rolls along the rim keeps its
+//! centre at one height, and all that is left to find is a curve in the
+//! plane: the rim moved inwards by one distance. That holds whatever the rim
+//! is made of, lines, arcs or splines, and wherever two sides meet, smoothly
+//! or at a corner.
 //!
-//! Seen square to the rim every round is the same quarter circle, so a point
-//! of it is known by how far it is from the wall and how far from the face.
-//! Rounds that meet at a corner meet where both are as far from their own
-//! walls, which is also where they stop: no ball is needed in the corner,
-//! since the upright between the walls stays sharp. A rim that ends at a
-//! wall runs out on that wall in the same way, with the wall itself in place
-//! of the second round.
+//! Seen square to the rim every round is the same arc, so a point of it is
+//! known by how far it is in from the rim and how far from the face. Rounds
+//! that meet at a corner meet where both are as far in from their own sides,
+//! which is also where they stop: no ball is needed in the corner, since the
+//! upright between the walls stays sharp. Round a sharp inward corner they
+//! run on past the ends of their sides to get there. A rim that ends at a wall runs out
+//! on that wall in the same way, with the wall itself in place of the second
+//! round.
 //!
 //! The solid is changed in place, a strip of each wall and of the face being
 //! given over to the round between them, with no Boolean operation. What is
@@ -28,7 +30,7 @@ use openkernel_geom::{
 use openkernel_math::{Point3, Transform, Vec3};
 use openkernel_topo::{check, Body, BodyKind, EdgeId, EntityRef, FaceId, FinId, Sense, VertexId};
 use std::collections::{BTreeMap, BTreeSet};
-use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
+use std::f64::consts::{FRAC_PI_2, PI};
 
 /// Sines of angles below this are zero.
 const FLAT: f64 = 1e-9;
@@ -158,6 +160,9 @@ enum Join {
     Smooth,
     /// The next side turns away and is rounded too.
     Mitre,
+    /// The next side turns back round an inward corner and is rounded too:
+    /// both rounds are carried on until they meet.
+    Carried,
     /// The next side is not rounded: the round runs out on its wall.
     Stop,
 }
@@ -185,10 +190,59 @@ struct Ball {
     /// Up from the cap for a hollow edge and down for a convex one: from
     /// the cap to the ball's centre.
     rise: Vec3,
+    /// How far the walls lean over the cap, per length they rise.
+    lean: f64,
     tolerance: f64,
 }
 
-/// Rounds the edges if they are rims of flat faces with square walls, or
+/// How a wall stands on the cap: the way it rises, and how far it leans
+/// over the cap per length it does.
+#[derive(Clone, Copy)]
+struct Stand {
+    rise: Vec3,
+    lean: f64,
+}
+
+impl Stand {
+    fn like(&self, other: &Stand) -> bool {
+        self.rise.dot(other.rise) > 0.0 && (self.lean - other.lean).abs() <= FLAT
+    }
+}
+
+/// Seen square to the rim, with lengths in from it and up from the cap.
+impl Ball {
+    /// How far in from the rim the ball touches the cap, which is also how
+    /// far down the wall it touches that.
+    fn away(&self) -> f64 {
+        self.radius * (self.lean.hypot(1.0) + self.lean)
+    }
+
+    /// How far up the ball touches the wall.
+    fn height(&self) -> f64 {
+        self.radius * (1.0 + self.lean / self.lean.hypot(1.0))
+    }
+
+    /// Where the arc starts on the wall, as an angle about the ball's
+    /// centre. It ends on the cap at a right angle.
+    fn start(&self) -> f64 {
+        -self.lean.atan()
+    }
+
+    /// The point of the arc at an angle: how far in, and how far up.
+    fn arc(&self, angle: f64) -> [f64; 2] {
+        [
+            self.away() - self.radius * angle.cos(),
+            self.radius * (1.0 - angle.sin()),
+        ]
+    }
+
+    /// The middle of the arc.
+    fn middle(&self) -> [f64; 2] {
+        self.arc(0.5 * (self.start() + FRAC_PI_2))
+    }
+}
+
+/// Rounds the edges if they are rims of flat faces with walls alike, or
 /// gives back the reason another way of rounding them failed.
 pub(super) fn instead(
     body: &Body,
@@ -212,8 +266,12 @@ pub(super) fn instead(
     }
 }
 
-/// Rounds rims of flat faces with square walls.
-fn rounded(body: &Body, chosen: &BTreeSet<EdgeId>, radius: f64) -> Result<Body, BlendError> {
+/// Rounds rims of flat faces with walls that stand alike.
+pub(super) fn rounded(
+    body: &Body,
+    chosen: &BTreeSet<EdgeId>,
+    radius: f64,
+) -> Result<Body, BlendError> {
     let first = *chosen.iter().next().ok_or(BlendError::BadRadius)?;
     if body.kind() != BodyKind::Solid {
         return Err(BlendError::Unsupported(
@@ -226,7 +284,7 @@ fn rounded(body: &Body, chosen: &BTreeSet<EdgeId>, radius: f64) -> Result<Body, 
     while !left.is_empty() {
         let (cap, edges) = largest(body, &left, radius).ok_or(BlendError::Unsupported(
             *left.iter().next().expect("some are left"),
-            "an edge that is not a rim between a flat face and a square wall",
+            "an edge that is not a rim between a flat face and an even wall",
         ))?;
         left.retain(|e| !edges.contains(e));
         rims.push((cap, edges));
@@ -320,32 +378,40 @@ fn side_of(body: &Body, cap: &Cap, edge: EdgeId) -> Option<Side> {
     })
 }
 
-/// Which way the wall beyond a side stands, if it is square to the cap for
-/// as far as the ball reaches: against the cap's normal at a convex edge,
-/// with it at a hollow one.
-fn standing(body: &Body, side: &Side, radius: f64) -> Option<Vec3> {
+/// How the wall beyond a side stands, if it stands alike all along for as
+/// far as the ball reaches: it rises against the cap's normal at a convex
+/// edge, and with it at a hollow one.
+fn standing(body: &Body, side: &Side, radius: f64) -> Option<Stand> {
     let surface = surface_of(body, side.wall)?;
     let tolerance = body.res_linear();
-    let mut rise = None;
+    let mut stand: Option<Stand> = None;
     for t in side.samples().into_iter().step_by(2) {
         let at = side.at(t)?;
-        let out = outward(body, side.wall, at.point)?.dot(at.left);
-        if out.abs() < 1.0 - 1e-6 {
+        let out = outward(body, side.wall, at.point)?;
+        let across = out.dot(at.left);
+        let along = out.cross(at.left).dot(side.normal);
+        // A wall that lies almost flat on the cap leaves the ball no room.
+        if across.abs() < 0.1 || along.abs() > 1e-6 {
             return None;
         }
         // Material beyond the edge under the cap, or beside it above.
-        let way = side.normal * out.signum();
-        if rise.is_some_and(|r: Vec3| r.dot(way) < 0.0) {
+        let rise = side.normal * across.signum();
+        let lean = -out.dot(rise) / across;
+        let lean = if lean.abs() <= FLAT { 0.0 } else { lean };
+        let found = Stand { rise, lean };
+        if stand.is_some_and(|s| !s.like(&found)) {
             return None;
         }
-        rise = Some(way);
-        for h in [0.5, 1.0] {
-            if surface.distance_to(at.point + way * (h * radius)) > tolerance {
+        let stand = *stand.get_or_insert(found);
+        let height = radius * (1.0 + stand.lean / stand.lean.hypot(1.0));
+        for h in [0.5 * height, height] {
+            let there = at.point + stand.rise * h + at.left * (stand.lean * h);
+            if surface.distance_to(there) > tolerance {
                 return None;
             }
         }
     }
-    rise
+    stand
 }
 
 /// The parameters of two sides where points moved off them to the left, by
@@ -384,15 +450,16 @@ fn settle(sides: &[Side; 2], from: [f64; 2], offsets: [f64; 2]) -> Option<[f64; 
 }
 
 impl Corner {
-    /// The point of the plane as far as `away` from the rounded walls, with
-    /// the parameters of the sides there, followed from the corner.
+    /// The point of the plane that is `away` in from the rounded sides, or
+    /// out from them if that is negative, with the parameters of the sides
+    /// there, followed from the corner.
     fn track(sides: &[Side; 2], rounded: [bool; 2], away: f64) -> Option<(Point3, [f64; 2])> {
-        let offsets = |d: f64| rounded.map(|r| if r { d } else { 0.0 });
+        let offsets = |share: f64| rounded.map(|r| if r { away * share } else { 0.0 });
         let mut feet = [sides[0].ends[1], sides[1].ends[0]];
-        let (mut reached, mut step) = (0.0, away / 4.0);
-        while reached < away {
-            let next = if reached + step >= away * (1.0 - 1e-12) {
-                away
+        let (mut reached, mut step) = (0.0, 0.25);
+        while reached < 1.0 && away != 0.0 {
+            let next = if reached + step >= 1.0 - 1e-12 {
+                1.0
             } else {
                 reached + step
             };
@@ -403,7 +470,7 @@ impl Corner {
                 }
                 None => {
                     step *= 0.25;
-                    if step < away * 1e-6 {
+                    if step < 1e-6 {
                         return None;
                     }
                 }
@@ -411,49 +478,46 @@ impl Corner {
         }
         let which = usize::from(!rounded[0]);
         let at = sides[which].at(feet[which])?;
-        Some((at.point + at.left * offsets(away)[which], feet))
+        Some((at.point + at.left * offsets(1.0)[which], feet))
     }
 
-    /// The point of the crossing where the quarter circle has turned by
-    /// `angle` from the wall towards the cap.
+    /// The point of the crossing where the arc has come to `angle` on its
+    /// way from the wall to the cap.
     fn crossing(&self, ball: &Ball, angle: f64) -> Option<Point3> {
-        let away = ball.radius * (1.0 - angle.cos());
-        let up = ball.rise * (ball.radius * (1.0 - angle.sin()));
+        let [away, up] = ball.arc(angle);
         let foot = if self.join == Join::Smooth {
             let at = self.sides[0].at(self.sides[0].ends[1])?;
             at.point + at.left * away
-        } else if away == 0.0 {
-            self.low - ball.rise * ball.radius
         } else {
             Corner::track(&self.sides, self.rounded, away)?.0
         };
-        Some(foot + up)
+        Some(foot + ball.rise * up)
     }
 
     /// The curve from the upright to the cap between the round and what it
     /// meets at the corner.
-    fn curve(&self, ball: &Ball) -> Option<Curve> {
+    fn curve(&self, ball: &Ball, corner: Point3) -> Option<Curve> {
         let r = ball.radius;
-        let foot = self.low - ball.rise * r;
-        let across = self.inner - foot;
+        let across = self.inner - corner;
         let centre = self.inner + ball.rise * r;
         let straight = (self.sides.iter()).all(|s| matches!(s.curve, Curve::Line(_)));
         if self.join == Join::Smooth || straight {
-            let long = across.norm();
-            let x = -across / long;
+            // The arc, stretched by how much further it is to the corner
+            // than to the side. Never shorter than the radius.
+            let long = across.norm() * r / ball.away();
+            let x = -across.normalized()?;
+            let normal = x.cross(-ball.rise).normalized()?;
             if (long - r).abs() <= 1e-3 * ball.tolerance {
-                let normal = x.cross(-ball.rise).normalized()?;
                 return Circle::new(centre, normal, x, r).ok().map(Curve::Circle);
             }
-            // Never shorter than the radius: it is that far from a wall.
-            let normal = x.cross(-ball.rise).normalized()?;
             return Ellipse::new(centre, normal, x, long, r)
                 .ok()
                 .map(Curve::Ellipse);
         }
+        let start = ball.start();
         let mut parts = 8;
         while parts <= 512 {
-            let angle = |k: f64| FRAC_PI_2 * k / parts as f64;
+            let angle = |k: f64| start + (FRAC_PI_2 - start) * k / parts as f64;
             let points: Vec<Point3> = (0..=parts)
                 .map(|k| match k {
                     0 => Some(self.low),
@@ -491,23 +555,27 @@ fn strip(side: &Side, ball: &Ball) -> Result<Strip, BlendError> {
     let odd = BlendError::Unsupported(side.edge, "a rim whose round could not be fitted");
     let bad = |_| odd.clone();
     let r = ball.radius;
+    let (away, height) = (ball.away(), ball.height());
     let lift = ball.rise * r;
+    // Where the ball touches the wall, from the edge.
+    let touch = |left: Vec3| left * (ball.lean * height) + ball.rise * height;
     let middle = side.at(side.fraction(0.5)).ok_or(odd.clone())?;
-    // Away from the quarter circle in use, so that no seam crosses it.
-    let behind = |left: Vec3| (left + ball.rise) * FRAC_1_SQRT_2;
+    let [half_in, half_up] = ball.middle();
+    // Away from the arc in use, so that no seam crosses it.
+    let behind = |left: Vec3| (left * (away - half_in) + ball.rise * (r - half_up)) / r;
     let (surface, on_wall, on_cap): (Surface, Curve, Option<Curve>) = match &side.curve {
         Curve::Line(line) => {
-            let centre = middle.point + middle.left * r + lift;
+            let centre = middle.point + middle.left * away + lift;
             let seam = behind(middle.left);
             (
                 Cylinder::new(centre, line.direction, r, seam)
                     .map_err(bad)?
                     .into(),
-                Line::new(line.point + lift, line.direction)
+                Line::new(line.point + touch(middle.left), line.direction)
                     .map_err(bad)?
                     .into(),
                 Some(
-                    Line::new(line.point + middle.left * r, line.direction)
+                    Line::new(line.point + middle.left * away, line.direction)
                         .map_err(bad)?
                         .into(),
                 ),
@@ -519,13 +587,14 @@ fn strip(side: &Side, ball: &Ball) -> Result<Strip, BlendError> {
                 .ok_or(odd.clone())?;
             // The ball rolls inside the circle or outside it.
             let inside = radial.dot(middle.left) < 0.0;
-            let reach = if inside {
-                circle.radius - r
-            } else {
-                circle.radius + r
-            };
+            let inwards = |d: f64| circle.radius + if inside { -d } else { d };
+            let reach = inwards(away);
             let centre = circle.centre + lift;
-            let on_wall = Circle { centre, ..*circle };
+            let on_wall = Circle {
+                centre: circle.centre + ball.rise * height,
+                radius: inwards(ball.lean * height),
+                ..*circle
+            };
             if reach < -ball.tolerance {
                 return Err(large);
             }
@@ -550,7 +619,7 @@ fn strip(side: &Side, ball: &Ball) -> Result<Strip, BlendError> {
         }
         curve => {
             for t in side.samples() {
-                if !side.at(t).is_some_and(|s| 1.0 - r * s.bend > 1e-6) {
+                if !side.at(t).is_some_and(|s| 1.0 - away * s.bend > 1e-6) {
                     return Err(large);
                 }
             }
@@ -561,17 +630,14 @@ fn strip(side: &Side, ball: &Ball) -> Result<Strip, BlendError> {
             let (values, counts) = offset_knots(curve, low, high).ok_or(odd.clone())?;
             let along = KnotVector::from_distinct(&values, &counts).map_err(bad)?;
             let across = KnotVector::from_distinct(&[0.0, 1.0], &[3, 3]).map_err(bad)?;
-            // A quarter circle as a rational quadratic: from the wall, by
-            // the edge itself, to the cap.
+            // The arc as a rational quadratic: from the wall, by the edge
+            // itself, to the cap.
+            let corner = (0.5 * (FRAC_PI_2 - ball.start())).cos();
             let mut value = |u: f64, v: f64| {
                 let at = side.at(u)?;
-                let parts = [
-                    (1.0 - v) * (1.0 - v),
-                    2.0 * v * (1.0 - v) * FRAC_1_SQRT_2,
-                    v * v,
-                ];
+                let parts = [(1.0 - v) * (1.0 - v), 2.0 * v * (1.0 - v) * corner, v * v];
                 let weight: f64 = parts.iter().sum();
-                let moved = (lift * parts[0] + at.left * (r * parts[2])) / weight;
+                let moved = (touch(at.left) * parts[0] + at.left * (away * parts[2])) / weight;
                 Some((at.point + moved, weight))
             };
             let surface = NurbsSurface::approximating(
@@ -584,7 +650,9 @@ fn strip(side: &Side, ball: &Ball) -> Result<Strip, BlendError> {
             )
             .map_err(bad)?;
             let on_wall = match curve {
-                Curve::Nurbs(spline) => spline.transformed(&Transform::translation(lift)),
+                Curve::Nurbs(spline) if ball.lean == 0.0 => {
+                    spline.transformed(&Transform::translation(lift))
+                }
                 _ => surface.iso_curve(true, 0.0).map_err(bad)?,
             };
             let on_cap = surface.iso_curve(true, 1.0).map_err(bad)?;
@@ -593,8 +661,8 @@ fn strip(side: &Side, ball: &Ball) -> Result<Strip, BlendError> {
     };
     // The round faces away from its ball where material was, and towards
     // the ball where the ball rolled outside the material.
-    let half = middle.point + (middle.left * r + lift) * (1.0 - FRAC_1_SQRT_2);
-    let centre = middle.point + middle.left * r + lift;
+    let half = middle.point + middle.left * half_in + ball.rise * half_up;
+    let centre = middle.point + middle.left * away + lift;
     let (u, v) = surface.parameters_of(half);
     let natural = surface.normal(u, v).ok_or(odd)?;
     let convex = ball.rise.dot(ball.normal) < 0.0;
@@ -658,19 +726,21 @@ fn one_rim(
             _ => {}
         }
     }
-    let mut rise: Option<Vec3> = None;
+    let mut stand: Option<Stand> = None;
     for side in loops.iter().flatten().filter(|s| edges.contains(&s.edge)) {
-        let way =
-            standing(body, side, radius).ok_or(odd(side.edge, "a wall that is not square"))?;
-        if rise.is_some_and(|r| r.dot(way) < 0.0) {
-            return Err(odd(side.edge, "a rim with both convex and hollow edges"));
+        let found =
+            standing(body, side, radius).ok_or(odd(side.edge, "a wall that is not even"))?;
+        if stand.is_some_and(|s| !s.like(&found)) {
+            return Err(odd(side.edge, "a rim with walls that stand differently"));
         }
-        rise = Some(way);
+        stand.get_or_insert(found);
     }
+    let stand = stand.ok_or(odd(any, "no rim"))?;
     let ball = Ball {
         radius,
         normal: cap.normal,
-        rise: rise.ok_or(odd(any, "no rim"))?,
+        rise: stand.rise,
+        lean: stand.lean,
         tolerance,
     };
 
@@ -700,6 +770,13 @@ fn one_rim(
             return Err(odd(side.edge, "a ball that turns on the spot at a corner"));
         }
         if !turning && (length <= 0.0 || ends[0].inner.distance(ends[1].inner) <= tolerance) {
+            return Err(BlendError::TooLarge(side.edge));
+        }
+        // Walls that lean in over the cap get shorter as they rise.
+        let left = ends[1].low - ends[0].low;
+        let chord = body.position(side.vertices[1]) - body.position(side.vertices[0]);
+        let shut = matches!(side.curve, Curve::Line(_)) && left.dot(chord) <= 0.0;
+        if shut || left.norm() <= tolerance {
             return Err(BlendError::TooLarge(side.edge));
         }
     }
@@ -734,61 +811,86 @@ fn corner_at(
         .ok_or(odd("an upright without ends"))?;
     let other = if ends[0] == vertex { ends[1] } else { ends[0] };
     let length = (body.position(other) - at).dot(ball.rise);
-    if line.direction.cross(ball.rise).norm() > FLAT || length <= 0.0 {
-        return Err(odd("a rim's corner whose upright is not square"));
+    if length <= 0.0 {
+        return Err(odd("a rim's corner whose upright goes the other way"));
     }
-    if length <= ball.radius + ball.tolerance {
+    let height = ball.height();
+    if length <= height + ball.tolerance {
         return Err(large);
     }
-    let low = at + ball.rise * ball.radius;
+    let up = line.direction / line.direction.dot(ball.rise);
+    let low = at + up * height;
+    let (away, over) = (ball.away(), ball.lean * height);
+    // The upright is where the walls meet, so this holds if they do lean
+    // alike as far as the ball touches them.
+    let agrees = |p: Point3| (p + ball.rise * height).distance(low) <= ball.tolerance;
     let ways = (sides[0].at(sides[0].ends[1])).zip(sides[1].at(sides[1].ends[0]));
     let (before, after) = ways.ok_or(odd("a side with no direction"))?;
     let (a, b) = (before.left, after.left);
     let turn = a.cross(b).dot(ball.normal).atan2(a.dot(b));
     // Smooth if the two sides' rounds would agree to a tolerance.
-    let smooth = turn.abs() * ball.radius <= 0.5 * ball.tolerance;
+    let smooth = turn.abs() * ball.radius.max(away) <= 0.5 * ball.tolerance;
     if smooth {
         if rounded != [true; 2] {
             return Err(odd("a rim that stops where it runs on smoothly"));
         }
         let feet = [sides[0].ends[1], sides[1].ends[0]];
+        let left = (a + b).normalized().unwrap_or(a);
+        if !agrees(at + left * over) {
+            return Err(odd("a rim's corner whose upright is off the walls"));
+        }
         return Ok(Corner {
             vertex,
             upright,
             join: Join::Smooth,
-            inner: at + (a + b).normalized().unwrap_or(a) * ball.radius,
+            inner: at + left * away,
             sides,
             rounded,
             low,
             feet,
         });
     }
-    if turn < 0.0 {
-        return Err(odd("a rim round a sharp inward corner"));
+    if turn < 0.0 && rounded != [true; 2] {
+        return Err(odd("a rim that stops at a sharp inward corner"));
     }
-    if turn > PI - 1e-6 {
+    if turn.abs() > PI - 1e-6 {
         return Err(odd("a rim that turns straight back"));
     }
-    let join = if rounded == [true; 2] {
+    let join = if turn < 0.0 {
+        Join::Carried
+    } else if rounded == [true; 2] {
         Join::Mitre
     } else {
         // The round is seen in section on the wall it stops at.
         let wall = &sides[usize::from(rounded[0])];
-        if !standing(body, wall, ball.radius).is_some_and(|way| way.dot(ball.rise) > 0.0) {
+        if !standing(body, wall, ball.radius)
+            .is_some_and(|s| s.rise.dot(ball.rise) > 0.0 && s.lean == 0.0)
+        {
             return Err(odd("a rim that stops at a wall that is not square"));
         }
         Join::Stop
     };
-    let (inner, feet) = Corner::track(&sides, rounded, ball.radius).ok_or(large.clone())?;
-    // Neither side may be used up. A straight or round side may be carried
-    // on beyond the corner to reach the wall it stops at.
+    let (inner, feet) = Corner::track(&sides, rounded, away).ok_or(large.clone())?;
+    if !Corner::track(&sides, rounded, over).is_some_and(|(p, _)| agrees(p)) {
+        return Err(odd("a rim's corner whose upright is off the walls"));
+    }
+    // Neither side may be used up. A straight side may be carried on beyond
+    // the corner to reach the wall it stops at, and a straight or a round
+    // one to meet the next round.
     for (k, side) in sides.iter().enumerate() {
         let used_up = side.beyond(feet[k], k) > -ball.tolerance;
         let carried = side.beyond(feet[k], 1 - k) > ball.tolerance;
         if used_up {
             return Err(large);
         }
-        if carried && !(join == Join::Stop && matches!(side.curve, Curve::Line(_))) {
+        let may = match side.curve {
+            Curve::Line(_) => matches!(join, Join::Stop | Join::Carried),
+            Curve::Circle(_) => {
+                join == Join::Carried && (feet[k] - side.ends[k]).abs() < 2.0 * PI - 1e-6
+            }
+            _ => false,
+        };
+        if carried && !may {
             return Err(odd("a rim that would have to be carried on past its end"));
         }
     }
@@ -814,17 +916,20 @@ fn clear(
     corners: &BTreeMap<VertexId, Corner>,
     strips: &BTreeMap<EdgeId, Strip>,
 ) -> Result<(), BlendError> {
-    let r = ball.radius;
+    let (away, height) = (ball.away(), ball.height());
     let slack = 10.0 * ball.tolerance;
     let chosen: Vec<(&Side, Vec<f64>)> = (loops.iter().flatten())
         .filter(|s| edges.contains(&s.edge))
         .map(|s| (s, s.samples()))
         .collect();
     let level = |p: Point3| p - ball.normal * (p - cap.origin).dot(ball.normal);
-    // All that stays of the cap is as far as the radius from every rounded
-    // side, so its new outline is, and the old outline where it is kept.
-    let near =
-        |q: Point3| (chosen.iter()).find(|(side, samples)| side.distance(q, samples) < r - slack);
+    // All that stays of the cap is as far in as the ball touches it from
+    // every rounded side, so its new outline is, and the old outline where
+    // it is kept.
+    let nearer = |q: Point3, than: f64| {
+        (chosen.iter()).find(|(side, samples)| side.distance(q, samples) < than - slack)
+    };
+    let near = |q: Point3| nearer(q, away);
     for (side, _) in &chosen {
         if strips[&side.edge].on_cap.is_none() {
             continue;
@@ -832,27 +937,85 @@ fn clear(
         let ends = side.vertices.map(|v| &corners[&v]);
         let (from, to) = (ends[0].feet[1], ends[1].feet[0]);
         let mut stops: Vec<f64> = side.samples();
+        for (corner, foot, end) in [(ends[0], from, 0), (ends[1], to, 1)] {
+            if corner.join == Join::Carried {
+                stops.extend(
+                    (0..8).map(|k| side.ends[end] + (foot - side.ends[end]) * f64::from(k) / 8.0),
+                );
+            }
+        }
         stops.retain(|&t| (t - from) * side.way() > 0.0 && (to - t) * side.way() > 0.0);
         for t in stops {
             let at = side.at(t).ok_or(BlendError::TooLarge(side.edge))?;
-            if near(at.point + at.left * r).is_some() {
+            if near(at.point + at.left * away).is_some() {
                 return Err(BlendError::TooLarge(side.edge));
             }
         }
     }
+    // The new outline of the cap, side by side.
+    let mut outline: Vec<(EdgeId, Vec<Point3>)> = Vec::new();
+    for (side, _) in &chosen {
+        let ends = side.vertices.map(|v| &corners[&v]);
+        let (from, to) = (ends[0].feet[1], ends[1].feet[0]);
+        let parts = match side.curve {
+            Curve::Line(_) => 1,
+            _ => 64,
+        };
+        let points: Option<Vec<Point3>> = (0..=parts)
+            .map(|k| {
+                let at = side.at(from + (to - from) * f64::from(k) / f64::from(parts))?;
+                Some(at.point + at.left * away)
+            })
+            .collect();
+        outline.push((side.edge, points.ok_or(BlendError::TooLarge(side.edge))?));
+    }
+    let crossed = |p: Point3, q: Point3| {
+        let turns = |a: Point3, b: Point3, c: Point3| (b - a).cross(c - a).dot(ball.normal);
+        (outline.iter()).find(|(_, points)| {
+            points.windows(2).any(|w| {
+                turns(p, q, w[0]) * turns(p, q, w[1]) < 0.0
+                    && turns(w[0], w[1], p) * turns(w[0], w[1], q) < 0.0
+            })
+        })
+    };
+    // What the rounds take of the cap beyond the ends of their sides.
+    let beyond = |q: Point3| {
+        (corners.values())
+            .filter(|c| c.join == Join::Carried)
+            .find(|c| {
+                let from = q - body.position(c.vertex);
+                (0..2).all(|k| {
+                    let side = &c.sides[k];
+                    let ahead = if k == 0 { side.way() } else { -side.way() };
+                    let end = side.at(side.ends[1 - k]);
+                    let near = side.at(side.curve.parameter_of(q));
+                    end.is_some_and(|end| (from.dot(end.d1) * ahead) > 0.0)
+                        && near.is_some_and(|s| (q - s.point).dot(s.left) < away - slack)
+                })
+            })
+    };
     for &l in &body.face(cap.face).loops {
         for &fin in body.loop_(l).fins() {
             let edge = body.fin(fin).edge;
             if edges.contains(&edge) {
                 continue;
             }
-            let line = (body.edge_polyline(edge, 0.01 * r, 0.1))
+            let line = (body.edge_polyline(edge, 0.01 * ball.radius, 0.1))
                 .ok_or(BlendError::Unsupported(edge, "a face with a tolerant edge"))?;
             // An edge next to a round is cut short where the round stops.
             let cuts: Vec<(Point3, Point3)> = (corners.values())
                 .filter(|c| c.join == Join::Stop && c.sides.iter().any(|s| s.edge == edge))
                 .map(|c| (body.position(c.vertex), c.inner))
                 .collect();
+            if cuts.is_empty() {
+                let flat: Vec<Point3> = line.points.iter().map(|&q| level(q)).collect();
+                if let Some((edge, _)) = flat.windows(2).find_map(|w| crossed(w[0], w[1])) {
+                    return Err(BlendError::TooLarge(*edge));
+                }
+                if let Some(corner) = flat.iter().find_map(|&q| beyond(q)) {
+                    return Err(BlendError::TooLarge(corner.sides[0].edge));
+                }
+            }
             for q in line.points {
                 let gone = (cuts.iter()).any(|&(from, to)| q.distance(from) <= to.distance(from));
                 if let Some((side, _)) = near(level(q)).filter(|_| !gone) {
@@ -875,14 +1038,15 @@ fn clear(
                 if rim || uprights.contains(&edge) {
                     continue;
                 }
-                let line = (body.edge_polyline(edge, 0.01 * r, 0.1))
+                let line = (body.edge_polyline(edge, 0.01 * ball.radius, 0.1))
                     .ok_or(BlendError::Unsupported(edge, "a face with a tolerant edge"))?;
                 for q in line.points {
-                    let height = (q - cap.origin).dot(ball.rise);
-                    if height < -slack || height > r + slack {
+                    let up = (q - cap.origin).dot(ball.rise);
+                    if up < -slack || up > height + slack {
                         continue;
                     }
-                    if let Some((side, _)) = near(level(q)) {
+                    let reach = away.max((ball.lean * height).abs() + 2.0 * slack);
+                    if let Some((side, _)) = nearer(level(q), reach) {
                         return Err(BlendError::TooLarge(side.edge));
                     }
                 }
@@ -892,12 +1056,23 @@ fn clear(
     // Nor may any other face come between the edge and the round.
     let probe = Probe::new(body)
         .map_err(|_| BlendError::Unsupported(chosen[0].0.edge, "a body that cannot be probed"))?;
-    let reach = r * (1.0 - FRAC_1_SQRT_2);
+    let [half_in, reach] = ball.middle();
     for (side, _) in &chosen {
+        let mut places = Vec::new();
         for k in 0..=8 {
             let at =
                 (side.at(side.fraction(k as f64 / 8.0))).ok_or(BlendError::TooLarge(side.edge))?;
-            let found = probe.nearest(at.point + (at.left + ball.rise) * reach);
+            places.push(at.point + at.left * half_in + ball.rise * reach);
+        }
+        for corner in side.vertices.map(|v| &corners[&v]) {
+            if corner.join == Join::Carried {
+                let middle = 0.5 * (ball.start() + FRAC_PI_2);
+                places
+                    .push((corner.crossing(ball, middle)).ok_or(BlendError::TooLarge(side.edge))?);
+            }
+        }
+        for place in places {
+            let found = probe.nearest(place);
             let known = |f: FaceId| f == cap.face || walls.contains(&f);
             let ours = match found.on {
                 EntityRef::Face(f) => known(f),
@@ -1045,10 +1220,13 @@ fn sewn(
         }
         new.join_edges(corner.vertex).map_err(|_| lost())?;
         let edge = if new.contains(up) { up } else { across };
-        let curve = corner.curve(ball).ok_or(BlendError::Unsupported(
-            any,
-            "a corner of a rim that could not be followed",
-        ))?;
+        let curve =
+            corner
+                .curve(ball, body.position(corner.vertex))
+                .ok_or(BlendError::Unsupported(
+                    any,
+                    "a corner of a rim that could not be followed",
+                ))?;
         attach(&mut new, edge, curve, foot);
     }
     Ok(new)

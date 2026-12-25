@@ -10,13 +10,14 @@
 //! ordinary booleans, so chamfers that meet at a corner cut each other
 //! there and the corner comes to a point where their flats cross.
 
+use crate::blend::mitre::{mitre, Reach};
 use crate::blend::{analyse, outward, BlendError, Rolled, Shape, Wall};
-use crate::boolean::{subtract, unite};
-use crate::sweep::{extrude, revolve, Profile, ProfileSide};
+use crate::boolean::{intersect, subtract, unite};
+use crate::sweep::{extrude, revolve, revolve_through, Profile, ProfileSide};
 use openkernel_geom::{intersect_curve_surface, Curve, Line};
 use openkernel_math::{Interval, Point3, Vec3};
 use openkernel_topo::{Body, EdgeId, FaceId, VertexId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Sines of angles below this are zero.
 const FLAT: f64 = 1e-9;
@@ -111,6 +112,16 @@ impl Cut {
             .tool_profile(point, along, first, ProfileSide::Line { to: second })?)
     }
 
+    /// The steps from the edge to where the flat meets the faces.
+    fn contacts(&self) -> Option<Reach<'_>> {
+        let [a, b] = self.held.across_faces()?;
+        let steps = [a * self.distances[0], b * self.distances[1]];
+        Some(Reach {
+            held: &self.held,
+            steps,
+        })
+    }
+
     fn reach(&self) -> f64 {
         self.distances[0].max(self.distances[1])
     }
@@ -145,6 +156,175 @@ fn run_on(body: &Body, cut: &Cut, vertex: VertexId, leaving: Vec3) -> f64 {
     1.25 * cut.reach() * steepest + 0.25 * cut.reach()
 }
 
+/// A cut carried on past one of its ends, along its line or round its arc.
+struct Onward {
+    cut: Cut,
+    corner: Point3,
+    ahead: Vec3,
+    /// The centre of an arc and the axis it goes on anticlockwise about.
+    about: Option<(Point3, Vec3)>,
+    /// Across the face shared with the other cut, and across its own wall,
+    /// to the edges of the flat.
+    step: Vec3,
+    down: Vec3,
+}
+
+impl Onward {
+    fn new(body: &Body, cut: &Cut, vertex: VertexId, shared: FaceId) -> Option<Onward> {
+        let corner = body.position(vertex);
+        let held = cut.held.at(body, corner)?;
+        let (ahead, about) = match held.shape {
+            Shape::Straight { ends } => {
+                let far = if ends[0] == vertex { ends[1] } else { ends[0] };
+                ((corner - body.position(far)).normalized()?, None)
+            }
+            Shape::Arc {
+                centre, axis, ends, ..
+            } => {
+                let axis = if ends[1] == vertex { axis } else { -axis };
+                let ahead = axis.cross(corner - centre).normalized()?;
+                (ahead, Some((centre, axis)))
+            }
+            Shape::Round { .. } => return None,
+        };
+        let k = held.faces.iter().position(|&f| f == shared)?;
+        let steps = held.across_faces()?;
+        let step = steps[k] * cut.distances[k];
+        let down = steps[1 - k] * cut.distances[1 - k];
+        Some(Onward {
+            cut: Cut {
+                held,
+                distances: cut.distances,
+            },
+            corner,
+            ahead,
+            about,
+            step,
+            down,
+        })
+    }
+
+    /// The point of the shared face a length past the corner and a share of
+    /// the way across from the wall to the edge of the flat.
+    fn place(&self, past: f64, share: f64) -> Point3 {
+        let from = self.corner + self.step * share;
+        match self.about {
+            None => from + self.ahead * past,
+            Some((centre, axis)) => {
+                let (sin, cos) = (past / self.corner.distance(centre)).sin_cos();
+                let radial = from - centre;
+                centre + radial * cos + axis.cross(radial) * sin
+            }
+        }
+    }
+
+    /// How far a point of the shared face is across it from this edge.
+    fn across(&self, p: Point3) -> f64 {
+        match self.about {
+            None => (p - self.corner).dot(self.step) / self.step.norm(),
+            Some((centre, _)) => {
+                let outwards = self.step.dot(self.corner - centre).signum();
+                (p.distance(centre) - self.corner.distance(centre)) * outwards
+            }
+        }
+    }
+
+    /// How far behind the wall the tool reaches, as a share of the step.
+    fn behind(&self) -> f64 {
+        self.about.map_or(1.0, |(centre, _)| {
+            (0.5 * self.corner.distance(centre) / self.step.norm()).min(1.0)
+        })
+    }
+
+    /// All that is outside the flat, for a length past the corner. An arc
+    /// turns away from its own end there, so this reaches back beyond the
+    /// wall as well.
+    fn tool(&self, past: f64) -> Result<Body, BlendError> {
+        let back = self.step * -self.behind();
+        let c = self.corner;
+        let section = [c + self.step, c + self.down, c + self.down + back, c + back];
+        let section = Profile::polygon(self.ahead, &section)?;
+        Ok(match self.about {
+            None => extrude(&section, self.ahead * past)?,
+            Some((centre, axis)) => {
+                let angle = past / self.corner.distance(centre);
+                revolve_through(&section, centre, axis, angle)
+                    .map_err(|_| BlendError::TooLarge(self.cut.held.edge))?
+            }
+        })
+    }
+}
+
+/// What two chamfers share where they turn a corner of three edges and the
+/// third edge bends the other way. Neither tool goes past the corner, and
+/// between them is what both would take if they did. Two straight edges have
+/// their tools carried on instead (see [`mitre`]).
+fn corner_piece(
+    body: &Body,
+    cuts: &BTreeMap<EdgeId, Cut>,
+    vertex: VertexId,
+) -> Result<Option<(bool, Body)>, BlendError> {
+    let around = body.edges_at(vertex);
+    let met: Vec<&Cut> = around.iter().filter_map(|e| cuts.get(e)).collect();
+    let (&[a, b], 3) = (&met[..], around.len()) else {
+        return Ok(None);
+    };
+    if a.held.convex != b.held.convex || a.held.has_round_wall() || b.held.has_round_wall() {
+        return Ok(None);
+    }
+    let shared = (a.held.faces.iter()).find(|f| b.held.faces.contains(f));
+    let onward = |cut| Onward::new(body, cut, vertex, *shared?);
+    let (Some(one), Some(two)) = (onward(a), onward(b)) else {
+        return Ok(None);
+    };
+    // The other wall faces back along the edge.
+    let side = if a.held.convex { 1.0 } else { -1.0 };
+    let back = |from: &Onward, other: &Onward| {
+        let held = &other.cut.held;
+        (held.faces.iter().zip(held.normals))
+            .find(|(f, _)| Some(*f) != shared)
+            .is_some_and(|(_, n)| n.dot(from.ahead) * side < -FLAT)
+    };
+    if !back(&one, &two) || !back(&two, &one) {
+        return Ok(None);
+    }
+    // How far each goes on before it is out of reach of the other flat, all
+    // the way across.
+    let crossing = |from: &Onward, other: &Onward, share: f64| -> Option<f64> {
+        let wide = other.step.norm();
+        let gap = |s: f64| other.across(from.place(s, share)) - wide;
+        let size = |o: &Onward| o.about.map(|(centre, _)| o.corner.distance(centre));
+        let round = size(from).or_else(|| size(other).map(|r| 2.0 * r))?;
+        let most = round * std::f64::consts::PI;
+        let parts = 512;
+        let (mut low, mut high) = (0..parts)
+            .map(|k| [k, k + 1].map(|k| most * f64::from(k) / f64::from(parts)))
+            .find(|&[low, high]| gap(low) < 0.0 && gap(high) >= 0.0)
+            .map(|[low, high]| (low, high))?;
+        for _ in 0..60 {
+            let middle = 0.5 * (low + high);
+            if gap(middle) < 0.0 {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        Some(high)
+    };
+    let past = |from: &Onward, other: &Onward| -> Option<f64> {
+        let edge = crossing(from, other, 1.0)?;
+        let most = [0.0, -from.behind()]
+            .into_iter()
+            .filter_map(|share| crossing(from, other, share))
+            .fold(edge, f64::max);
+        Some(most + 0.1 * other.step.norm())
+    };
+    let large = BlendError::TooLarge(a.held.edge);
+    let first = one.tool(past(&one, &two).ok_or(large.clone())?)?;
+    let second = two.tool(past(&two, &one).ok_or(large)?)?;
+    Ok(Some((a.held.convex, intersect(&first, &second)?)))
+}
+
 fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> {
     let mut tools = BTreeMap::new();
     for cut in cuts.values() {
@@ -171,10 +351,22 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                 let [start, end] = ends.map(|v| body.position(v));
                 let length = start.distance(end);
                 let along = (end - start) / length;
-                let before = run_on(body, cut, ends[0], -along);
-                let after = run_on(body, cut, ends[1], along);
+                let own = cut.contacts();
+                let mitres = ends.map(|v| {
+                    let others = cuts.values().filter_map(Cut::contacts);
+                    (own.as_ref()).and_then(|own| mitre(body, v, own, others))
+                });
+                let past = |k: usize, leaving: Vec3| match &mitres[k] {
+                    Some(mitre) => mitre.past,
+                    None => run_on(body, cut, ends[k], leaving),
+                };
+                let (before, after) = (past(0, -along), past(1, along));
                 let section = cut.section(start - along * before, along)?;
-                extrude(&section, along * (length + before + after))?
+                let mut tool = extrude(&section, along * (length + before + after))?;
+                for mitre in mitres.iter().flatten() {
+                    tool = mitre.cut(&tool)?;
+                }
+                tool
             }
         };
         tools.insert(held.edge, (held.convex, tool));
@@ -200,8 +392,17 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
             tools.insert(first, (convex, joined));
         }
     }
+    let corners = (cuts.values())
+        .filter(|cut| matches!(cut.held.shape, Shape::Arc { .. }))
+        .filter_map(|cut| body.edge_ends(cut.held.edge))
+        .flatten()
+        .collect::<BTreeSet<_>>();
+    let mut pieces = Vec::new();
+    for vertex in corners {
+        pieces.extend(corner_piece(body, cuts, vertex)?);
+    }
     let mut result = body.clone();
-    for (convex, tool) in tools.values() {
+    for (convex, tool) in tools.values().chain(&pieces) {
         result = if *convex {
             subtract(&result, tool)?
         } else {
@@ -259,7 +460,9 @@ fn ordered(
 /// diameter). A circle or arc can join planes, cylinders or cones about
 /// its axis. Convex arcs can run out through planar end faces. A convex edge is
 /// cut off and a concave one filled in. Chamfers that meet at a corner
-/// cut each other, so three on a corner of a block come to a point.
+/// cut each other, so three on a corner of a block come to a point. Two
+/// that turn a corner whose third edge bends the other way, as at the foot
+/// of a square boss, run on until they meet.
 ///
 /// The body is not changed: the result is a new body. The errors are
 /// those of a blend, and a distance that is not positive and finite is

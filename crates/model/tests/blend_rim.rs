@@ -7,11 +7,11 @@
 //! `L r² (1 - π/4) - K r³ (5/3 - π/2)`, what the round takes from a convex
 //! rim and what it adds to the foot of a wall round a pocket.
 
-use openkernel_geom::NurbsCurve;
+use openkernel_geom::{NurbsCurve, Plane};
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, cylinder, extrude, mass_properties, subtract, unite, BlendError, Profile,
-    ProfileCurve, ProfileSide,
+    blend_edges, block, chamfer_edges, cylinder, draft_faces, extrude, mass_properties, subtract,
+    unite, BlendError, Profile, ProfileCurve, ProfileSide,
 };
 use openkernel_topo::{check, Body, EdgeId};
 use std::f64::consts::PI;
@@ -224,7 +224,7 @@ fn a_ball_that_does_not_fit_is_refused() {
 }
 
 #[test]
-fn a_sharp_inward_corner_is_refused() {
+fn a_spline_is_not_carried_on_round_a_sharp_inward_corner() {
     let sides = [
         line(20., 0.),
         line(20., 9.),
@@ -234,10 +234,392 @@ fn a_sharp_inward_corner_is_refused() {
         line(0., 0.),
     ];
     let mut bent = sides.to_vec();
-    // The same with one side a spline, so that no other way is tried.
+    // A spline elsewhere on the rim is no matter: the lines are carried on.
+    let away = |a: Vec3, b: Vec3| (0.5 * a.cross(b).z.atan2(a.dot(b))).tan();
     let points = [p(20., 9.), p(18., 8.5), p(15., 8.5), p(13., 9.)];
-    bent[2] = NurbsCurve::interpolate(&points, 3).unwrap().into();
+    let top = NurbsCurve::interpolate(&points, 3).unwrap();
+    bent[2] = top.clone().into();
+    let profile = Profile::with_curves(p(0., 0.), Vec3::Z, &bent).unwrap();
+    let solid = extrude(&profile, Vec3::Z * 5.).unwrap();
+    let rounded = blend_edges(&solid, &flat_at(&solid, 5.), 0.5).unwrap();
+    let [start, end] = [0.0, 1.0].map(|t| top.derivs(t).d1);
+    let bend = 0.5 * start.cross(end).z.atan2(start.dot(end))
+        + away(Vec3::Y, start)
+        + away(end, -Vec3::Y)
+        + away(-Vec3::Y, -Vec3::X)
+        + 3.0;
+    let long = 20. + 9. + length(&top) + 4. + 13. + 5.;
+    // Good to the third order only, as the spline bends right up to its
+    // corners. A notch at the inward one would be four times the bound.
+    let taken = volume(&solid) - volume(&rounded);
+    assert!((taken / round(long, bend, 0.5) - 1.0).abs() < 1e-3);
+    // A spline ends where it ends, and has nothing to be carried on along.
+    let points = [p(13., 9.), p(12.6, 8.), p(12.6, 6.), p(13., 5.)];
+    bent[3] = NurbsCurve::interpolate(&points, 3).unwrap().into();
     let profile = Profile::with_curves(p(0., 0.), Vec3::Z, &bent).unwrap();
     let solid = extrude(&profile, Vec3::Z * 5.).unwrap();
     assert!(blend_edges(&solid, &flat_at(&solid, 5.), 0.5).is_err());
+}
+
+/// What a ball of radius `r` takes from the rim of a flat face, or adds at
+/// the foot of a wall, where the wall leans over the face by `k` for every
+/// unit of height: the rim's length `long` times the corner between the two
+/// and the ball, less or more what the rim loses or gains as it moves by one
+/// unit, `turn`, times the moment of that corner about the edge.
+fn corner_round(r: f64, k: f64, long: f64, turn: f64) -> f64 {
+    let n = k.hypot(1.0);
+    let (away, height) = (r * (n + k), r * (1.0 + k / n));
+    let start = -k.atan();
+    let arc = PI / 2.0 - start;
+    let area = away * r - r * r * arc / 2.0;
+    let kite = away * r / 2.0 * (k * height + 3.0 * away) / 3.0;
+    let sector = away * r * r * arc / 2.0 - r.powi(3) / 3.0 * (1.0 - start.sin());
+    long * area + turn * (kite - sector)
+}
+
+/// Pads with drafted walls, their corners sharp or rounded.
+#[test]
+fn drafted_pads_are_rounded_at_the_foot_and_the_top() {
+    let (a, c, h) = (36.0, 26.0, 18.0);
+    for corner in [0.0, 8.0] {
+        for angle in [0.02_f64, 0.05, 0.17, -0.05] {
+            let pad = block(&Frame::at(Vec3::Z * 8.0), a, c, h).unwrap();
+            let between = |body: &Body, low: f64, high: f64| -> Vec<EdgeId> {
+                let is = |z: f64, at: f64| (z - at).abs() < 1e-9;
+                (body.edges())
+                    .filter(|&e| {
+                        let Some(ends) = body.edge_ends(e) else {
+                            return false;
+                        };
+                        let ends = ends.map(|v| body.position(v));
+                        ends.iter().all(|p| p.x.abs() < 30.0)
+                            && (is(ends[0].z, low) && is(ends[1].z, high)
+                                || is(ends[0].z, high) && is(ends[1].z, low))
+                    })
+                    .collect()
+            };
+            let pad = if corner > 0.0 {
+                blend_edges(&pad, &between(&pad, 8.0, 8.0 + h), corner).unwrap()
+            } else {
+                pad
+            };
+            let plate = block(&Frame::world(), 90.0, 70.0, 8.0).unwrap();
+            let body = unite(&plate, &pad).unwrap();
+            let walls: std::collections::BTreeSet<_> = between(&body, 8.0, 8.0 + h)
+                .into_iter()
+                .flat_map(|e| body.faces_of_edge(e))
+                .collect();
+            let walls: Vec<_> = walls.into_iter().collect();
+            let neutral = Plane::new(Vec3::Z * 8.0, Vec3::Z, Vec3::X).unwrap();
+            let body = draft_faces(&body, &walls, &neutral, Vec3::Z, angle).unwrap();
+            let before = mass_properties(&body).unwrap().volume;
+            let k = -angle.tan();
+            // How much longer the outline gets for every unit it moves out.
+            let turn = if corner > 0.0 { 2.0 * PI } else { 8.0 };
+            let long = 2.0 * (a + c)
+                - if corner > 0.0 {
+                    (8.0 - 2.0 * PI) * corner
+                } else {
+                    0.0
+                };
+            for r in [1.0, 2.5] {
+                let name = format!("corner {corner} angle {angle} radius {r}");
+                let foot = between(&body, 8.0, 8.0);
+                let rounded =
+                    blend_edges(&body, &foot, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+                assert_eq!(check(&rounded), [], "{name}");
+                let volume = mass_properties(&rounded).unwrap().volume;
+                let more = corner_round(r, k, long, turn);
+                assert!(
+                    (volume - before - more).abs() < 1e-8 * before,
+                    "{name}: foot {} not {more}",
+                    volume - before
+                );
+                let top = between(&rounded, 8.0 + h, 8.0 + h);
+                let both = blend_edges(&rounded, &top, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+                assert_eq!(check(&both), [], "{name}");
+                let volume = mass_properties(&both).unwrap().volume;
+                let less = corner_round(r, k, long + turn * k * h, -turn);
+                assert!(
+                    (volume - before - more + less).abs() < 1e-8 * before,
+                    "{name}: top {} not {less}",
+                    before + more - volume
+                );
+            }
+        }
+    }
+}
+
+/// Holes across a rounded edge, drilled before it is rounded and after.
+#[test]
+fn an_edge_that_holes_cut_apart_is_rounded_as_one() {
+    let plate = block(&Frame::world(), 80.0, 30.0, 12.0).unwrap();
+    let rim = |body: &Body| -> Vec<EdgeId> {
+        // Not the mouths of the holes, which end on the same line.
+        let on = |p: Point3| (p.y + 15.0).abs() < 1e-9 && (p.z - 12.0).abs() < 1e-9;
+        (body.edges())
+            .filter(|&e| {
+                let middle = |e| Some(body.edge_curve(e)?.0.point(body.edge_interval(e)?.at(0.5)));
+                body.edge_ends(e)
+                    .is_some_and(|ends| ends.iter().all(|&v| on(body.position(v))))
+                    && middle(e).is_some_and(on)
+            })
+            .collect()
+    };
+    let drilled = |mut body: Body, radius: f64, y: f64| {
+        for k in 0..4 {
+            let at = Point3::new(-27.0 + 18.0 * k as f64, y - 15.0, -1.0);
+            let drill = cylinder(&Frame::at(at), radius, 14.0).unwrap();
+            body = subtract(&body, &drill).unwrap();
+        }
+        body
+    };
+    for r in [3.0, 6.0] {
+        for (radius, y) in [(0.5 * r, 0.0), (0.5 * r, 0.3 * r), (r, 0.0), (1.2 * r, 0.0)] {
+            let name = format!("round {r} hole {radius} at {y}");
+            let after = drilled(blend_edges(&plate, &rim(&plate), r).unwrap(), radius, y);
+            let before = drilled(plate.clone(), radius, y);
+            assert_eq!(rim(&before).len(), 5, "{name}");
+            let before =
+                blend_edges(&before, &rim(&before), r).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(check(&before), [], "{name}");
+            let [a, b] = [&after, &before].map(|b| mass_properties(b).unwrap());
+            assert!(
+                (a.volume - b.volume).abs() < 1e-8 * a.volume,
+                "{name}: {} not {}",
+                b.volume,
+                a.volume
+            );
+            assert!(
+                (a.area - b.area).abs() < 1e-7 * a.area,
+                "{name}: {} not {}",
+                b.area,
+                a.area
+            );
+        }
+    }
+}
+
+/// A round that is thin beside the corners it goes round: the tool's face
+/// there is a sliver of a torus, whose corners' mean is nearer to the far
+/// side of the tube. It was taken inside out, and four stray faces left on
+/// a solid that passed its own checks.
+#[test]
+fn a_thin_round_goes_round_wide_corners() {
+    let (a, b, h, corner) = (150.0, 46.0, 16.0, 8.0);
+    let plate = block(&Frame::at(Point3::new(0.0, 0.0, 0.0)), a, b, h).unwrap();
+    let ends = |body: &Body, e: EdgeId| body.edge_ends(e).unwrap().map(|v| body.position(v));
+    let uprights: Vec<EdgeId> = (plate.edges())
+        .filter(|&e| {
+            let [p, q] = ends(&plate, e);
+            (p.z - q.z).abs() > 1.0
+        })
+        .collect();
+    let plate = blend_edges(&plate, &uprights, corner).unwrap();
+    let rim: Vec<EdgeId> = (plate.edges())
+        .filter(|&e| ends(&plate, e).iter().all(|p| p.z > h - 1e-9))
+        .collect();
+    assert_eq!(rim.len(), 8);
+    let before = mass_properties(&plate).unwrap();
+    let length = 2.0 * (a + b) - 8.0 * corner + 2.0 * PI * corner;
+    for r in [0.05, 0.5, 1.0, 2.0, 2.3, 2.5, 4.0, 7.9] {
+        let round = blend_edges(&plate, &rim, r).unwrap();
+        assert_eq!(check(&round), [], "round {r}");
+        assert_eq!(round.faces().count(), plate.faces().count() + 8, "{r}");
+        let after = mass_properties(&round).unwrap();
+        let taken = length * r * r * (1.0 - PI / 4.0) - PI * r.powi(3) * (5.0 / 3.0 - PI / 2.0);
+        let lost = length * r * (2.0 - PI / 2.0) - 2.0 * PI * r * r * (1.5 - PI / 2.0);
+        assert!(
+            (before.volume - after.volume - taken).abs() < 1e-10 * before.volume,
+            "round {r}: {} taken, not {taken}",
+            before.volume - after.volume
+        );
+        assert!(
+            (before.area - after.area - lost).abs() < 1e-10 * before.area,
+            "round {r}: area {} lost, not {lost}",
+            before.area - after.area
+        );
+    }
+}
+
+/// The straight sided prism on a plate, or by itself with its top rim.
+fn on_a_plate(corners: &[(f64, f64)], plate: bool) -> Body {
+    let corners: Vec<Point3> = corners.iter().map(|&(x, y)| p(x, y)).collect();
+    let profile = Profile::polygon(Vec3::Z, &corners).unwrap();
+    let solid = extrude(&profile, Vec3::Z * 12.0).unwrap();
+    if !plate {
+        return solid;
+    }
+    let base = block(&Frame::at(Point3::new(20.0, 15.0, -6.0)), 100.0, 90.0, 6.0).unwrap();
+    unite(&base, &solid).unwrap()
+}
+
+/// Round an inward corner of a rim, or an outward one of a foot, two rounds
+/// or two chamfers run on until they meet. They stopped square at the
+/// corner, each at the end of its own edge, and left a notch between them.
+#[test]
+fn rounds_and_chamfers_meet_round_a_corner_with_a_sharp_upright() {
+    let shapes: [&[(f64, f64)]; 3] = [
+        &[(0., 0.), (36., 0.), (36., 26.), (0., 26.)],
+        &[
+            (0., 0.),
+            (30., 0.),
+            (30., 12.),
+            (12., 12.),
+            (12., 30.),
+            (0., 30.),
+        ],
+        &[(0., 0.), (40., 15.), (0., 30.), (12., 15.)],
+    ];
+    for (k, shape) in shapes.iter().enumerate() {
+        let n = shape.len();
+        let (mut long, mut bend) = (0.0, 0.0);
+        for i in 0..n {
+            let [a, b, c] = [i, i + 1, i + 2].map(|j| p(shape[j % n].0, shape[j % n].1));
+            let (u, v) = (b - a, c - b);
+            long += u.norm();
+            bend += (0.5 * u.cross(v).z.atan2(u.dot(v))).tan();
+        }
+        for foot in [false, true] {
+            let body = on_a_plate(shape, foot);
+            let height = if foot { 0.0 } else { 12.0 };
+            let inside = |q: Point3| (-1.0..41.0).contains(&q.x) && (-1.0..31.0).contains(&q.y);
+            let rim: Vec<EdgeId> = (flat_at(&body, height).into_iter())
+                .filter(|&e| {
+                    let ends = body.edge_ends(e).unwrap().map(|v| body.position(v));
+                    ends.into_iter().all(inside)
+                })
+                .collect();
+            assert_eq!(rim.len(), n);
+            let sign = if foot { -1.0 } else { 1.0 };
+            for d in [0.5, 1.0, 4.0] {
+                let name = format!("shape {k} foot {foot} size {d}");
+                let before = volume(&body);
+                let rounded = blend_edges(&body, &rim, d).unwrap_or_else(|e| panic!("{name}: {e}"));
+                same(
+                    sign * (before - volume(&rounded)),
+                    round(long, sign * bend, d),
+                );
+                let cut = chamfer_edges(&body, &rim, d).unwrap_or_else(|e| panic!("{name}: {e}"));
+                let taken = long * d * d / 2.0 - sign * bend * d.powi(3) / 3.0;
+                same(sign * (before - volume(&cut)), taken);
+            }
+        }
+    }
+}
+
+/// The same where an arc meets a line: half a disc standing on a plate, and
+/// on the side of a bar.
+#[test]
+fn an_arc_meets_a_line_round_a_corner_with_a_sharp_upright() {
+    let arc = |to: Point3, centre: Point3| -> ProfileCurve {
+        ProfileSide::Arc {
+            to,
+            centre,
+            anticlockwise: true,
+        }
+        .into()
+    };
+    // What is left of half a disc of radius `r` over a line, moved in by `x`.
+    let half = |r: f64, x: f64, side: f64| {
+        let q = r - x;
+        q * q * (PI / 2.0 - side * (x / q).asin()) - side * x * (q * q - x * x).sqrt()
+    };
+    let steps = 4000;
+    let sum = |d: f64, f: &dyn Fn(f64) -> f64| -> f64 {
+        // Simpson over the height.
+        let h = d / f64::from(steps);
+        (0..=steps)
+            .map(|k| {
+                let weight = match k {
+                    0 => 1.0,
+                    k if k == steps => 1.0,
+                    k if k % 2 == 1 => 4.0,
+                    _ => 2.0,
+                };
+                weight * f(h * f64::from(k))
+            })
+            .sum::<f64>()
+            * h
+            / 3.0
+    };
+    let dee = [arc(p(8.0, 15.0), p(20.0, 15.0)), line(32.0, 15.0)];
+    let dee = Profile::with_curves(p(32.0, 15.0), Vec3::Z, &dee).unwrap();
+    let base = block(&Frame::at(Point3::new(20.0, 15.0, -6.0)), 100.0, 90.0, 6.0).unwrap();
+    let boss = unite(&base, &extrude(&dee, Vec3::Z * 12.0).unwrap()).unwrap();
+    let tab = [
+        line(40., 0.),
+        line(40., 20.),
+        line(26., 20.),
+        arc(p(14., 20.), p(20., 20.)),
+        line(0., 20.),
+        line(0., 0.),
+    ];
+    let tab = Profile::with_curves(p(0.0, 0.0), Vec3::Z, &tab).unwrap();
+    let bar = extrude(&tab, Vec3::Z * 12.0).unwrap();
+    let foot: Vec<EdgeId> = (flat_at(&boss, 0.0).into_iter())
+        .filter(|&e| {
+            let ends = boss.edge_ends(e).unwrap().map(|v| boss.position(v));
+            ends.iter().all(|q| (q.y - 15.0).abs() < 1e-9)
+        })
+        .collect();
+    assert_eq!(foot.len(), 2);
+    let rim = flat_at(&bar, 12.0);
+    assert_eq!(rim.len(), 6);
+    let bar_area = |x: f64| (40.0 - 2.0 * x) * (20.0 - 2.0 * x) + half(6.0, x, -1.0);
+    for d in [0.5, 1.5, 2.5] {
+        let more = sum(d, &|z| half(12.0, z - d, 1.0) - half(12.0, 0.0, 1.0));
+        let filled = chamfer_edges(&boss, &foot, d).unwrap();
+        assert!((volume(&filled) - volume(&boss) - more).abs() < 1e-7 * more);
+        let less = sum(d, &|z| bar_area(0.0) - bar_area(d - z));
+        let cut = chamfer_edges(&bar, &rim, d).unwrap();
+        assert!((volume(&bar) - volume(&cut) - less).abs() < 1e-7 * less);
+        // The quarter circle, by its angle, so that no slope is endless.
+        let ball =
+            |f: &dyn Fn(f64) -> f64| sum(PI / 2.0, &|a: f64| f(d * (1.0 - a.cos())) * d * a.cos());
+        let more = ball(&|x| half(12.0, -x, 1.0) - half(12.0, 0.0, 1.0));
+        let filled = blend_edges(&boss, &foot, d).unwrap();
+        assert!((volume(&filled) - volume(&boss) - more).abs() < 1e-7 * more);
+        let less = ball(&|x| bar_area(0.0) - bar_area(x));
+        let cut = blend_edges(&bar, &rim, d).unwrap();
+        assert!((volume(&bar) - volume(&cut) - less).abs() < 1e-7 * less);
+    }
+}
+
+/// A hole in the way of the part of a round that is carried on past the
+/// ends of its sides, though no side has it within reach.
+#[test]
+fn a_hole_beyond_an_inward_corner_is_in_the_way() {
+    let tab = [
+        line(40., 0.),
+        line(40., 20.),
+        line(26., 20.),
+        ProfileSide::Arc {
+            to: p(14., 20.),
+            centre: p(20., 20.),
+            anticlockwise: true,
+        }
+        .into(),
+        line(0., 20.),
+        line(0., 0.),
+    ];
+    let tab = Profile::with_curves(p(0.0, 0.0), Vec3::Z, &tab).unwrap();
+    let bar = extrude(&tab, Vec3::Z * 12.0).unwrap();
+    let rim = |body: &Body| -> Vec<EdgeId> {
+        (flat_at(body, 12.0).into_iter())
+            .filter(|&e| body.edge_ends(e).is_some())
+            .collect()
+    };
+    let drilled = |x: f64, y: f64| {
+        let drill = cylinder(&Frame::at(Point3::new(x, y, -1.0)), 0.1, 14.0).unwrap();
+        subtract(&bar, &drill).unwrap()
+    };
+    // From the corner at (26, 20) the rounds take what is less than two in
+    // from the line and from the arc both.
+    let hit = drilled(24.5, 18.3);
+    let refused = blend_edges(&hit, &rim(&hit), 2.0);
+    assert!(refused.is_err(), "{:?}", refused.map(|b| b.census()));
+    let missed = drilled(22.0, 16.0);
+    let made = blend_edges(&missed, &rim(&missed), 2.0).unwrap();
+    assert_eq!(check(&made), []);
 }
