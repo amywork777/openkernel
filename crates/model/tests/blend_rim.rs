@@ -556,7 +556,9 @@ fn walls_that_lean_differently_meet_round_a_corner() {
         (12., 30.),
         (0., 30.),
     ];
-    let cases: [(&[(f64, f64)], &[f64], bool); 5] = [
+    /// The corners, how far each wall leans out, and whether it stands on a plate.
+    type Case<'a> = (&'a [(f64, f64)], &'a [f64], bool);
+    let cases: [Case; 5] = [
         (pad, &[0., 10., 0., 0.], true),
         (pad, &[3., 10., 0., -6.], true),
         (ell, &[0., 0., 10., 0., 0., 0.], false),

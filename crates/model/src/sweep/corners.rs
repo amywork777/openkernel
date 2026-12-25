@@ -219,7 +219,7 @@ impl Profile {
                 }
             }
         }
-        let leaving = before.at(s).ok_or(large.clone())?;
+        let leaving = before.at(s).ok_or(large)?;
         Ok(Round {
             centre: leaving.point + leaving.left * (side * radius),
             leaves: s,

@@ -168,7 +168,7 @@ fn rounded_pads_draft_on_a_plate() {
                 })
                 .map(|v| body.position(v).z)
                 .collect();
-            around.iter().any(|&z| z > 9.) && around.iter().any(|&z| z == 8.)
+            around.iter().any(|&z| z > 9.) && around.contains(&8.)
         })
         .collect();
     assert!(walls.len() >= 8);
@@ -178,7 +178,7 @@ fn rounded_pads_draft_on_a_plate() {
             body.surface(body.face(f).surface.unwrap())
                 .def
                 .as_basic()
-                .map_or(false, |s| match s {
+                .is_some_and(|s| match s {
                     Surface::Plane(p) => p.normal.z.abs() < 0.5,
                     _ => true,
                 })
