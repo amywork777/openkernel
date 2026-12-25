@@ -187,11 +187,16 @@ pub(super) fn fitted_edge(
             })
         })
     };
-    if !matches!(error, BlendError::TooLarge(_)) || ![a, b].into_iter().any(smooth) {
+    if !matches!(error, BlendError::TooLarge(_)) {
         return Some(Err(error));
     }
-    let square = |v| !curved(v) || smooth(v);
-    if radii[0] == radii[1] && square(a) && square(b) && analyse(body, edge).is_ok() {
+    // It may stop on the surface of a round wall instead.
+    let held = analyse(body, edge).ok();
+    let straight = (held.iter()).find(|h| matches!(h.shape, Shape::Straight { .. }));
+    let stops = |v| straight.is_some_and(|h| super::ends_on_wall(body, h, v, radii[0]));
+    let ends = [a, b].map(|v| smooth(v) || stops(v));
+    let square = ends[0] && (ends[1] || !curved(b)) || ends[1] && !curved(a);
+    if radii[0] == radii[1] && held.is_some() && square {
         return None;
     }
     // It is not known to be the radius that is at fault.

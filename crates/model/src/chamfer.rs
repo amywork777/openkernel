@@ -356,7 +356,8 @@ fn apply(body: &Body, cuts: &BTreeMap<EdgeId, Cut>) -> Result<Body, BlendError> 
                 let mitres = [(ends[0], -along), (ends[1], along)].map(|(v, leaving)| {
                     let others = cuts.values().filter_map(Cut::contacts);
                     let own = own.as_ref()?;
-                    mitre(body, v, own, others).or_else(|| at_face(body, v, own, leaving))
+                    mitre(body, v, own, others)
+                        .or_else(|| at_face(body, v, own, cuts.values().map(|c| &c.held), leaving))
                 });
                 let past = |k: usize, leaving: Vec3| match &mitres[k] {
                     Some(mitre) => mitre.past,

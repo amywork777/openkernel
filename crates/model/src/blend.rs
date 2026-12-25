@@ -1359,7 +1359,20 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
     let mut sides: BTreeMap<usize, (EdgeId, Vec<Surface>)> = BTreeMap::new();
     for chain in &chains {
         let first = chain.links[0].0;
-        let (tool, beside) = chain_tool(body, &rolled, &corners, chain, radius)?;
+        let (mut tool, beside) = chain_tool(body, &rolled, &corners, chain, radius)?;
+        // A run that comes to a round wall ends flat at the vertex, and
+        // where the wall leans over the run has cut into it by then.
+        if let (Some(&(e, from, _)), Some(&(f, _, to))) = (chain.links.first(), chain.links.last())
+        {
+            for (edge, vertex) in [(e, from), (f, to)] {
+                if chain.closed || corners.contains_key(&vertex) {
+                    continue;
+                }
+                if let Some(end) = leaning_wall(body, &rolled, edge, vertex, radius) {
+                    tool = end.cut(&tool)?;
+                }
+            }
+        }
         sides.insert(tools.len(), (first, beside));
         tools.push((rolled[&first].convex, tool));
     }
@@ -1435,7 +1448,9 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                                 })
                                 .unwrap_or(held);
                             let own = there.contacts(radius);
-                            if let Some(end) = mitre::at_face(body, vertex, &own, leaving) {
+                            if let Some(end) =
+                                mitre::at_face(body, vertex, &own, rolled.values(), leaving)
+                            {
                                 mitres.push(end);
                                 -mitres[mitres.len() - 1].past
                             } else {
@@ -1525,6 +1540,43 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
     }
     swing::join(&mut result, &swings, radius)?;
     Ok(result)
+}
+
+/// Whether the tool of a straight edge ends at a vertex on the surface of a
+/// round wall, or clears one that it comes out through.
+fn ends_on_wall(body: &Body, held: &Rolled, vertex: VertexId, radius: f64) -> bool {
+    let (Some(ahead), Some([first, _])) = (ahead_at(body, held, vertex), ends_of(held)) else {
+        return false;
+    };
+    let leaving = if first == vertex { -ahead } else { ahead };
+    let own = held.contacts(radius);
+    mitre::at_face(body, vertex, &own, [], leaving).is_some()
+        || mitre::on_round(body, vertex, &own, [], leaving).is_some_and(|(_, past)| {
+            run_on(body, held, vertex, leaving, radius).is_ok_and(|run| run >= past)
+        })
+}
+
+/// The end on a round wall of a tool for an edge that stops at a vertex, if
+/// all of the tool's section has come to the wall by there.
+fn leaning_wall(
+    body: &Body,
+    rolled: &BTreeMap<EdgeId, Rolled>,
+    edge: EdgeId,
+    vertex: VertexId,
+    radius: f64,
+) -> Option<mitre::Mitre> {
+    let held = &rolled[&edge];
+    let there = held.at(body, body.position(vertex))?;
+    let ahead = ahead_at(body, held, vertex)?;
+    let leaving = if ends_of(held)?[0] == vertex {
+        -ahead
+    } else {
+        ahead
+    };
+    let own = there.contacts(radius);
+    let (end, past) = mitre::on_round(body, vertex, &own, rolled.values(), leaving)?;
+    let size = own.steps[0].norm().max(own.steps[1].norm());
+    (past <= 1e-9 * size).then_some(end)
 }
 
 /// Whether two straight edges lie on one line, between the same two planes.

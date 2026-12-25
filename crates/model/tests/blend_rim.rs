@@ -507,7 +507,7 @@ fn rounds_and_chamfers_meet_round_a_corner_with_a_sharp_upright() {
                     .map(|&a| if sign * a < 0.0 { a } else { a.tan() })
                     .sum();
                 let taken = sign * (before - volume(&rounded));
-                let bent = if k == 1 && !foot { swung } else { bend };
+                let bent = if k != 0 && !foot { swung } else { bend };
                 same(taken, round(long, sign * bent, d));
                 let cut = chamfer_edges(&body, &rim, d).unwrap_or_else(|e| panic!("{name}: {e}"));
                 let taken = long * d * d / 2.0 - sign * bend * d.powi(3) / 3.0;

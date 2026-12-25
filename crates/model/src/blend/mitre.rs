@@ -11,14 +11,15 @@
 //!
 //! A tool that meets one flat face at its end, such as a drafted wall, ends
 //! in the plane of that face as well, whether it runs into the wall or out
-//! through it.
+//! through it. One that meets a round face, such as the side of a boss, ends
+//! on the surface of that face carried on under the edge.
 
 use super::{outward, solve, surface_of, BlendError, Rolled, Shape, FLAT};
-use crate::boolean::{subtract, unite};
+use crate::boolean::{intersect, subtract, unite};
 use crate::sweep::{extrude, Profile};
-use openkernel_geom::Surface;
-use openkernel_math::{Point3, Vec3};
-use openkernel_topo::{Body, VertexId};
+use openkernel_geom::{intersect_curve_surface, Line, Surface};
+use openkernel_math::{Frame, Interval, Point3, Vec3};
+use openkernel_topo::{Body, FaceId, VertexId};
 use std::collections::BTreeSet;
 
 /// The end of a tool that meets another one at a corner, or a face.
@@ -35,6 +36,9 @@ pub(crate) struct Mitre {
     wall: Option<[Vec3; 2]>,
     /// How far from the point the end of the tool can be.
     wide: f64,
+    /// A solid bounded by the surface the tool ends on, where that is not a
+    /// plane, and whether the tool keeps what is inside it.
+    round: Option<(Body, bool)>,
 }
 
 impl Mitre {
@@ -60,11 +64,19 @@ impl Mitre {
             normal,
             wall,
             wide: 8.0 * size,
+            round: None,
         }
     }
 
     /// The tool without what lies beyond the plane, and beyond the wall.
     pub(crate) fn cut(&self, tool: &Body) -> Result<Body, BlendError> {
+        if let Some((solid, inside)) = &self.round {
+            return Ok(if *inside {
+                intersect(tool, solid)?
+            } else {
+                subtract(tool, solid)?
+            });
+        }
         let (c, n) = (self.point, self.normal);
         let all = |n: Vec3| -> Result<Body, BlendError> {
             let x = (n.any_perpendicular()).expect("a unit vector has a perpendicular");
@@ -101,29 +113,42 @@ pub(crate) struct Reach<'a> {
     pub(crate) round: bool,
 }
 
-/// How a tool ends at a vertex with one other face, flat and neither square
-/// to the edge nor along it: in the plane of that face. A square end would
-/// stop short of a wall that leans away, and stick out of an open end that
-/// does. A cut that comes out through a face may overhang it, and is left to.
-pub(crate) fn at_face(body: &Body, vertex: VertexId, own: &Reach, leaving: Vec3) -> Option<Mitre> {
+/// The one face at a vertex that is not beside the edge, if there is one.
+fn other_face(body: &Body, vertex: VertexId, held: &Rolled) -> Option<FaceId> {
     let faces: BTreeSet<_> = (body.edges_at(vertex).into_iter())
         .flat_map(|e| body.faces_of_edge(e))
-        .filter(|f| !own.held.faces.contains(f))
+        .filter(|f| !held.faces.contains(f))
         .collect();
     let mut faces = faces.into_iter();
-    let (face, None) = (faces.next()?, faces.next()) else {
-        return None;
-    };
-    if !matches!(surface_of(body, face), Some(Surface::Plane(_))) {
-        return None;
+    match (faces.next(), faces.next()) {
+        (Some(face), None) => Some(face),
+        _ => None,
     }
+}
+
+/// How a tool ends at a vertex with one other face that is neither square
+/// to the edge nor along it: in the plane of that face, or on its surface if
+/// it is round. A square end would stop short of a wall that leans away, cut
+/// into one that leans over, and stick out of an open end that does. A cut
+/// that comes out through a face may overhang it, and is left to.
+pub(crate) fn at_face<'a>(
+    body: &Body,
+    vertex: VertexId,
+    own: &Reach,
+    others: impl IntoIterator<Item = &'a Rolled>,
+    leaving: Vec3,
+) -> Option<Mitre> {
+    let face = other_face(body, vertex, own.held)?;
     let corner = body.position(vertex);
     let normal = outward(body, face, corner)?;
     let rate = normal.dot(leaving);
-    if normal.cross(leaving).norm() <= FLAT || rate.abs() <= FLAT {
+    if rate.abs() <= FLAT || (own.held.convex && rate > 0.0) {
         return None;
     }
-    if own.held.convex && rate > 0.0 {
+    if !matches!(surface_of(body, face), Some(Surface::Plane(_))) {
+        return Some(on_round(body, vertex, own, others, leaving)?.0);
+    }
+    if normal.cross(leaving).norm() <= FLAT {
         return None;
     }
     Some(Mitre::new(
@@ -134,6 +159,130 @@ pub(crate) fn at_face(body: &Body, vertex: VertexId, own: &Reach, leaving: Vec3)
         rate.abs(),
         None,
     ))
+}
+
+/// Whether another of the edges to blend leaves a vertex beside a face.
+fn blended_at<'a>(
+    body: &Body,
+    vertex: VertexId,
+    face: FaceId,
+    held: &Rolled,
+    others: impl IntoIterator<Item = &'a Rolled>,
+) -> bool {
+    others.into_iter().any(|other| {
+        other.edge != held.edge
+            && other.faces.contains(&face)
+            && body
+                .edge_ends(other.edge)
+                .is_some_and(|ends| ends.contains(&vertex))
+    })
+}
+
+/// How a tool ends on the surface of the one other face at a vertex, where
+/// that is a cylinder, a cone, a sphere or a torus, and how far past the
+/// vertex the last of its section comes to the surface. `None` where part of
+/// the section misses the surface or comes out of it again, and where the
+/// face has a blend of its own at the vertex, one of `others`: what is between
+/// the two is for their corner to say.
+pub(crate) fn on_round<'a>(
+    body: &Body,
+    vertex: VertexId,
+    own: &Reach,
+    others: impl IntoIterator<Item = &'a Rolled>,
+    leaving: Vec3,
+) -> Option<(Mitre, f64)> {
+    let face = other_face(body, vertex, own.held)?;
+    if blended_at(body, vertex, face, own.held, others) {
+        return None;
+    }
+    let surface = surface_of(body, face)?;
+    let corner = body.position(vertex);
+    let rate = outward(body, face, corner)?.dot(leaving);
+    if rate.abs() <= FLAT {
+        return None;
+    }
+    // What is cut away or filled in is within the triangle of the edge and
+    // the two lines of touch.
+    const SIDE: usize = 8;
+    let [a, b] = own.steps;
+    let section: Vec<Vec3> = (0..=SIDE)
+        .flat_map(|i| (0..=SIDE - i).map(move |j| (i, j)))
+        .map(|(i, j)| (a * i as f64 + b * j as f64) / SIDE as f64)
+        .collect();
+    let size = a.norm().max(b.norm());
+    // Each point of the section comes to the surface where the line through
+    // it does, nearest the vertex and going the same way through.
+    let reach = 4.0 * size / rate.abs();
+    let natural = surface.normal_near(corner)?.dot(leaving);
+    let mut past = f64::NEG_INFINITY;
+    for &step in &section {
+        let line = Line::new(corner + step, leaving).ok()?;
+        let from = line.parameter_of(corner + step);
+        let met = intersect_curve_surface(
+            &line.into(),
+            Interval::new(from - reach, from + reach),
+            surface,
+            1e-3 * body.res_linear(),
+        );
+        let there = (met.parameters.iter())
+            .map(|t| t - from)
+            .filter(|t| {
+                surface
+                    .normal_near(corner + step + leaving * *t)
+                    .is_some_and(|n| n.dot(leaving) * natural > 0.0)
+            })
+            .min_by(|s, t| s.abs().total_cmp(&t.abs()))?;
+        past = past.max(there);
+    }
+    let run = past.max(0.0) + 0.25 * size;
+    let beyond = |step: &Vec3| {
+        surface.signed_distance(corner + *step + leaving * run) * natural.signum() > 0.0
+    };
+    if !section.iter().all(beyond) {
+        return None;
+    }
+    let wide = 8.0 * (size + past.abs());
+    let solid = solid_of(surface, corner, wide)?;
+    // The natural normal of all of these points out of the solid.
+    let mitre = Mitre {
+        past: run,
+        point: corner,
+        normal: leaving,
+        wall: None,
+        wide,
+        round: Some((solid, natural > 0.0)),
+    };
+    Some((mitre, past))
+}
+
+/// A solid with a round surface for its side, whole or as far as `wide`
+/// either way along the axis from a point.
+fn solid_of(surface: &Surface, near: Point3, wide: f64) -> Option<Body> {
+    match surface {
+        Surface::Cylinder(c) => {
+            let foot = c.point + c.axis * ((near - c.point).dot(c.axis) - wide);
+            let frame = Frame::new(foot, c.axis, c.x_axis).ok()?;
+            crate::cylinder(&frame, c.radius, 2.0 * wide).ok()
+        }
+        Surface::Cone(c) => {
+            let grows = c.sin_half_angle / c.cos_half_angle;
+            let at = (near - c.point).dot(c.axis);
+            // No further back than the apex.
+            let low = (at - wide).max(-c.radius / grows);
+            let radius = |v: f64| (c.radius + v * grows).max(0.0);
+            let frame = Frame::new(c.point + c.axis * low, c.axis, c.x_axis).ok()?;
+            crate::cone(&frame, radius(low), radius(at + wide), at + wide - low).ok()
+        }
+        Surface::Sphere(s) => {
+            let frame = Frame::new(s.centre, s.axis, s.x_axis).ok()?;
+            crate::sphere(&frame, s.radius).ok()
+        }
+        Surface::Torus(t) if t.major_radius > t.minor_radius => {
+            let frame = Frame::new(t.centre, t.axis, t.x_axis).ok()?;
+            crate::torus(&frame, t.major_radius, t.minor_radius).ok()
+        }
+        _ => None,
+    }
 }
 
 /// How the tool of one edge ends at a vertex where it has to meet the tool
