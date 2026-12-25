@@ -1,9 +1,9 @@
 # CAD workflows
 
 Parts built step by step the way people build them, on OpenKernel and on Open
-CASCADE (OCCT), and measured by the same independent referee. The S-curve
-suite was suggested by a CAD user. The `housing` family is a user's
-part from [issue #1](https://github.com/amywork777/openkernel/issues/1).
+CASCADE (OCCT), and measured by the same independent referee. The `housing`
+family is a user's part from
+[issue #1](https://github.com/amywork777/openkernel/issues/1).
 
 Nothing here comes from Parasolid: no Onshape calls were made.
 
