@@ -59,8 +59,8 @@ struct Station {
 ///
 /// Along a path that does not close, the result has the faces of a loft:
 /// one wall on a spline surface through copies of the section, of degree
-/// three along the path, or five where three does not come within the
-/// tolerance, and two flat ends on the section and its last copy. Copies are added until the wall is within
+/// three along the path, and two flat ends on the section and its last
+/// copy. Copies are added until the wall is within
 /// [`SweepOptions::tolerance`] of the section carried exactly, as
 /// measured half way between every two copies.
 ///
@@ -104,45 +104,38 @@ pub fn sweep_along(
             ModelError::BadProfile("the path of a sweep turns too sharply"),
         )
     };
-    // Of degree three where that is enough. A long path that keeps turning,
-    // as a thread's does, would take more copies than there are steps, and
-    // gets there with far fewer at degree five.
+    let mut stretches = FEWEST;
     let mut failed = ModelError::Unsupported("sweeps that do not come within their tolerance");
-    for degree in [3, DEGREE] {
-        let mut stretches = FEWEST;
-        while stretches <= STEPS / 2 {
-            let stride = STEPS / stretches;
-            let mut copies = Vec::with_capacity(stretches + 1);
-            let mut parameters = Vec::with_capacity(stretches + 1);
-            for station in stations.iter().step_by(stride) {
-                copies.push(section.transformed(&carried(station)?));
-                parameters.push(station.travelled);
-            }
-            let through = LoftOptions {
-                align: false,
-                degree,
-                parameters: Some(parameters),
-            };
-            // A wall through too few copies may fold where one through more
-            // does not, so a refusal is final only at the last try.
-            match loft(&copies, &through) {
-                Ok(body) => {
-                    let wall = wall_of(&body)?;
-                    let mut worst: f64 = 0.0;
-                    for station in stations.iter().skip(stride / 2).step_by(stride) {
-                        worst = worst.max(strays(wall, first, station, &carried(station)?));
-                    }
-                    if worst <= options.tolerance {
-                        return Ok(body);
-                    }
-                    failed =
-                        ModelError::Unsupported("sweeps that do not come within their tolerance");
-                }
-                Err(e @ (ModelError::BadProfile(_) | ModelError::Geometry(_))) => failed = e,
-                Err(e) => return Err(e),
-            }
-            stretches *= 2;
+    while stretches <= STEPS / 2 {
+        let stride = STEPS / stretches;
+        let mut copies = Vec::with_capacity(stretches + 1);
+        let mut parameters = Vec::with_capacity(stretches + 1);
+        for station in stations.iter().step_by(stride) {
+            copies.push(section.transformed(&carried(station)?));
+            parameters.push(station.travelled);
         }
+        let through = LoftOptions {
+            align: false,
+            degree: 3,
+            parameters: Some(parameters),
+        };
+        // A wall through too few copies may fold where one through more
+        // does not, so a refusal is final only at the last try.
+        match loft(&copies, &through) {
+            Ok(body) => {
+                let wall = wall_of(&body)?;
+                let mut worst: f64 = 0.0;
+                for station in stations.iter().skip(stride / 2).step_by(stride) {
+                    worst = worst.max(strays(wall, first, station, &carried(station)?));
+                }
+                if worst <= options.tolerance {
+                    return Ok(body);
+                }
+            }
+            Err(e @ (ModelError::BadProfile(_) | ModelError::Geometry(_))) => failed = e,
+            Err(e) => return Err(e),
+        }
+        stretches *= 2;
     }
     Err(failed)
 }
@@ -219,7 +212,7 @@ fn reflected(last: &Station, at: Point3, along: Vec3) -> Option<Vec3> {
     (aside - along * aside.dot(along)).normalized()
 }
 
-/// The degree of a ring along its path, and of a long sweep.
+/// The degree of a ring along its path.
 const DEGREE: usize = 5;
 
 /// A point of the path and the frame carried to it.

@@ -62,7 +62,7 @@ on the solid, and extruded.
 |---|---|---|---|---|
 | shell | 25 | 6 (19 refused) | 25 | 12 (13 refused) |
 | holes | 28 | 21 (4 refused, 3 wrong) | 26 (2 wrong) | 16 (8 refused, 4 wrong) |
-| consume | 21 | 16 (5 refused) | 20 (1 refused) | 14 (7 refused) |
+| consume | 21 | 16 (5 refused) | 21 | 14 (7 refused) |
 | chamfer | 11 | 11 | 11 | 10 (1 refused) |
 | boss | 36 | 13 (17 refused, 6 wrong) | 36 | 36 |
 | touch | 29 | 29 | 29 | 29 |
@@ -70,11 +70,11 @@ on the solid, and extruded.
 | spin | 21 | 21 | 21 | 21 |
 | bend | 36 | 30 (6 refused) | 30 (6 refused) | 36 |
 | vary | 6 | 6 | 6 | 6 |
-| thread | 10 | 0 (10 refused) | 0 (6 refused, 4 timeout) | 4 (6 wrong) |
+| thread | 10 | 0 (10 refused) | 0 (10 refused) | 4 (6 wrong) |
 | housing | 80 | 28 (35 refused, 17 wrong) | 76 (2 refused, 2 wrong) | 79 (1 wrong) |
 | corner | 68 | 9 (14 refused, 45 wrong) | 68 | 68 |
 | lean | 56 | 4 (1 refused, 51 wrong) | 54 (2 refused) | 56 |
-| **all** | 435 | **194 (119 refused, 122 wrong)** | **410 (17 refused, 4 timeout, 4 wrong)** | **387 (29 refused, 19 wrong)** |
+| **all** | 435 | **194 (119 refused, 122 wrong)** | **411 (20 refused, 4 wrong)** | **387 (29 refused, 19 wrong)** |
 
 OpenKernel had no way to round a sketch's corners, which many of these start
 with. So that `Main` shows more than that, its classic run has the new sketch
@@ -119,15 +119,16 @@ brought the swing, among other things.
 - **An edge that holes have cut apart** is rounded as one.
 - **One edge of a smooth run beside a hollow arc** can be rounded by itself.
   OCCT always rounds the whole run, so this is tested in Rust and not here.
-- **A long helix** can be swept to within its tolerance.
 
 Two assertions in `crates/model/tests/offset.rs` changed. They expected an
 offset past a round to be refused, and now check the exact solid it makes.
 
 ## What still fails, and what the numbers do not show
 
-- **Threads.** All ten fail. The coil itself is swept, but cutting or adding
-  it takes too long or leaves cut edges that do not close.
+- **Threads.** All ten are refused at the sweep, which cannot carry a
+  section round a long coil within its tolerance. A change that sweeps it exists on the branch
+  `workflows/long-helix-sweep`, but cutting or adding the coil then takes too
+  long or leaves cut edges that do not close, so no case passes with it either.
 - **A torus that touches a cylinder at exactly one point**
   (`housing-ring-*-gap0`, item 3 of the issue) is refused. The curve where
   they meet crosses itself there. With the torus moved by 0.001 one way it
