@@ -70,8 +70,8 @@ two thicknesses each, and rounds from 0.3 of the wall's thickness to all of it.
 
 The two kernels are closer here than the table says. The 18 that both refuse
 are the rounds exactly as wide as the wall, which leave no bottom face. OCCT's
-other ten differ from the exact volume by 1.4 to 6.3 parts in a million, and
-for the eight on the `falling` curve that is this referee misreading a good
+other ten read as 1.4 to 6.3 parts in a million off the exact volume, and for
+the eight on the `falling` curve that is this referee misreading a good
 solid: a second measurer finds them right to 4 parts in ten million. The other
 two are off by about 1.4 parts in a million. The grades are left as the
 referee gave them.
@@ -208,5 +208,4 @@ python tests/workflows/table.py NAME=DIR/classic-openkernel.json OCCT=DIR/classi
 ```
 
 Use `strip` (the thin wall) or `s-curve` (the plate) in place of `classic` for
-the other suites. The Python needs
-`cadquery-ocp`, as the referee does.
+the other suites. The Python needs `cadquery-ocp`, as the referee does.
