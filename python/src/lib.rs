@@ -213,6 +213,61 @@ impl Solid {
         };
         Ok(Self { body })
     }
+    /// A blend with a section of its own on edges beside one face.
+    #[allow(clippy::too_many_arguments)]
+    fn blend(
+        &self,
+        ids: Vec<usize>,
+        face: usize,
+        on_face: f64,
+        on_other: f64,
+        section: &str,
+        rho: f64,
+        points: Vec<[f64; 2]>,
+        weights: Vec<f64>,
+    ) -> PyResult<Self> {
+        let face = (self.body.faces())
+            .find(|f| f.index() == face)
+            .ok_or_else(|| err("no such face"))?;
+        let edges: Vec<_> = (self.body.edges())
+            .filter(|id| ids.contains(&id.index()))
+            .map(|edge| (edge, face))
+            .collect();
+        let section = match section {
+            "conic" => m::BlendSection::Conic { rho },
+            "elliptic" => m::BlendSection::Elliptic,
+            "curvature" => m::BlendSection::Curvature,
+            "bezier" => m::BlendSection::Bezier {
+                points,
+                weights: (!weights.is_empty()).then_some(weights),
+            },
+            _ => return Err(err("unknown blend section")),
+        };
+        let body = m::blend_edges_with_section(&self.body, &edges, on_face, on_other, &section)
+            .map_err(err)?;
+        Ok(Self { body })
+    }
+    /// A round of one edge whose radius changes along it, from the first of
+    /// `radii` at the end of the edge nearer `start` to the second.
+    fn graded(&self, kind: &str, edge: usize, radii: [f64; 2], start: [f64; 3]) -> PyResult<Self> {
+        let edge = (self.body.edges())
+            .find(|e| e.index() == edge)
+            .ok_or_else(|| err("no such edge"))?;
+        let ends = (self.body.edge_ends(edge)).ok_or_else(|| err("the edge has no ends"))?;
+        let [near, far] = ends.map(|end| self.body.position(end).distance(v(start)));
+        let radii = if near <= far {
+            radii
+        } else {
+            [radii[1], radii[0]]
+        };
+        let body = match kind {
+            "tapered" => m::blend_tapered(&self.body, edge, radii),
+            "variable" => m::blend_variable(&self.body, edge, radii),
+            _ => return Err(err("unknown radius law")),
+        }
+        .map_err(err)?;
+        Ok(Self { body })
+    }
 }
 #[pyfunction]
 fn primitive(kind: &str, dimensions: Vec<f64>) -> PyResult<Solid> {

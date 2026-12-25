@@ -453,6 +453,82 @@ def chamfer(edges, length):
     return _feature("chamfer", edges, length)
 
 
+def _on_edges(selection, apply, faces=()):
+    edges = [selection] if isinstance(selection, Entity) else list(selection)
+    if not edges:
+        raise ValueError("feature requires a nonempty selection")
+    stack = _builders.get()
+    builder = stack[-1] if stack and isinstance(stack[-1], BuildPart) else None
+    owner = edges[0].owner
+    if any(e.owner is not owner for e in (*edges, *faces)):
+        raise ValueError("selection belongs to another shape")
+    if any(e.is_face for e in edges) or not all(f.is_face for f in faces):
+        raise ValueError("incorrect entity type for feature")
+    if builder and builder.part is not owner:
+        raise ValueError("selection is stale or belongs to another part")
+    result = Shape(apply(owner._solid, [e.index for e in edges]))
+    if builder:
+        builder.part = result
+    return result
+
+
+def blend(edges, face, on_face, on_other=None, section="elliptic", rho=None, points=None, weights=None):
+    """Blend edges with a section that need not be an arc of a circle.
+
+    The blend meets `face`, which must be beside every edge, `on_face` from the edge, and each
+    edge's other face `on_other` from it (as far, if not given). `section` is "elliptic" (an arc
+    of a circle between equal distances, and that circle stretched between unequal ones),
+    "conic" with its `rho` between 0 and 1 (0.5 is a parabola), "curvature" (it leaves each face
+    with the face's own curvature), or "bezier" with control `points`, and `weights` if it is
+    rational, in the frame where (1, 0) is its end on `face`, (0, 1) its end on the other face
+    and (0, 0) the corner between them.
+    """
+    if section not in ("elliptic", "conic", "curvature", "bezier"):
+        raise ValueError("unknown blend section")
+    if (section == "conic") != (rho is not None):
+        raise ValueError("rho is given for a conic section and for no other")
+    if (section == "bezier") != (points is not None) or (weights is not None and points is None):
+        raise ValueError("control points are given for a bezier section and for no other")
+    if not isinstance(face, Entity):
+        raise ValueError("incorrect entity type for feature")
+    other = on_face if on_other is None else on_other
+    points = [tuple(map(float, p)) for p in points or ()]
+    weights = [float(w) for w in weights or ()]
+    rho = 0.5 if rho is None else rho
+    return _on_edges(edges, lambda solid, ids: solid.blend(ids, face.index, on_face, other, section, rho, points, weights), (face,))
+
+
+def _graded(kind, edge, radii, start):
+    def apply(solid, ids):
+        if len(ids) != 1:
+            raise ValueError("a radius that changes along an edge is given for one edge")
+        return solid.graded(kind, ids[0], tuple(map(float, radii)), _point(start))
+    return _on_edges(edge, apply)
+
+
+def tapered_fillet(edge, start_radius, end_radius, start):
+    """Round one straight edge between flat faces with a radius that changes evenly along it.
+
+    The radius is `start_radius` at the end of the edge nearer the point `start` and `end_radius`
+    at its other end, and every section square to the edge is an arc of a circle. One radius may
+    be zero: the round comes to a point there.
+
+    Part of a circular edge that ends at flat faces is rounded the same way, the radius changing
+    evenly with the angle round the edge's axis and every section through the axis an arc of a
+    circle. That face is fitted, not exact, and neither radius may be zero.
+    """
+    return _graded("tapered", edge, (start_radius, end_radius), start)
+
+
+def variable_fillet(edge, start_radius, end_radius, start):
+    """Round one edge with balls whose radius changes along it: the faces they touch.
+
+    The radius is `start_radius` at the end of the edge nearer the point `start` and `end_radius`
+    at its other end. Sections square to the edge are not circles; see `tapered_fillet`.
+    """
+    return _graded("variable", edge, (start_radius, end_radius), start)
+
+
 def shell(part=None, thickness=1, openings=()):
     return _feature("shell", openings, thickness, part)
 
@@ -528,7 +604,7 @@ def export_stl(shape, path, tolerance=0.1):
         f.write("endsolid openkernel\n")
     return Path(path)
 
-__all__ = ["Axis", "Plane", "Mode", "GeomType", "Shape", "ShapeList", "Entity", "MassProperties", "Sketch", "BuildPart", "BuildSketch", "BuildLine", "Locations", "GridLocations", "PolarLocations", "Box", "Cylinder", "Sphere", "Cone", "Torus", "Rectangle", "Circle", "Polygon", "Spline", "extrude", "revolve", "loft", "sweep", "fillet", "chamfer", "shell", "draft", "offset", "export_step", "export_xt", "export_stl"]
+__all__ = ["Axis", "Plane", "Mode", "GeomType", "Shape", "ShapeList", "Entity", "MassProperties", "Sketch", "BuildPart", "BuildSketch", "BuildLine", "Locations", "GridLocations", "PolarLocations", "Box", "Cylinder", "Sphere", "Cone", "Torus", "Rectangle", "Circle", "Polygon", "Spline", "extrude", "revolve", "loft", "sweep", "fillet", "chamfer", "blend", "tapered_fillet", "variable_fillet", "shell", "draft", "offset", "export_step", "export_xt", "export_stl"]
 
 # Sheets have separate operations and never implicitly enter a solid builder.
 from .sheets import Sheet, sew_sheets, fillet_sheets, blend_sheets, arrange_sheets

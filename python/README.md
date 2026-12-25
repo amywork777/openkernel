@@ -62,6 +62,14 @@ plane. This intentionally does not duplicate build123d's alignment defaults.
   inside a part builder they replace its current shape. Selections retain their
   owning shape; stale or foreign selections are rejected. Positive shell
   thickness follows the kernel's inward hollow convention.
+- `blend(edges, face, on_face, on_other, section=...)` blends edges with a section
+  that need not be circular: `"elliptic"`, `"conic"` with `rho`, `"curvature"`
+  (curvature-continuous with both faces) or `"bezier"` with control `points` in
+  the frame of the corner. `face` is the face beside every edge that `on_face`
+  is measured across. `tapered_fillet(edge, r0, r1, start)` rounds one straight
+  edge between flat faces with circular sections whose radius changes evenly
+  from `r0` at the end nearer `start`; `variable_fillet` takes the same
+  arguments and rolls balls of those radii instead.
 - `faces()` and `edges()` return indexable `ShapeList`s with `sort_by(Axis.Z)`
   and `filter_by(Axis.Z)`, `filter_by(GeomType.CIRCLE)`, or callable predicates.
   Face centers/normals are area-weighted tessellation estimates. Axis filtering

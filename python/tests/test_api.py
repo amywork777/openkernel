@@ -133,6 +133,45 @@ def test_patterns_and_pending_sections():
     assert lofted.part.volume == pytest.approx(7*math.pi, rel=1e-5)
 
 
+def test_section_blends():
+    box = Box(20, 10, 10)
+    top = box.faces().sort_by(Axis.Z)[-1]
+    edge = box.edges().filter_by(lambda e: abs(e.center[0]-20) < 1e-9 and abs(e.center[2]-10) < 1e-9)
+    assert len(edge) == 1
+    parabola = blend(edge, top, 3, section="conic", rho=.5)
+    assert parabola.is_valid()
+    assert parabola.volume == pytest.approx(1985)
+    assert blend(edge, top, 3, section="curvature").volume == pytest.approx(1991)
+    assert blend(edge, top, 1, 3).volume == pytest.approx(2000-30*(1-math.pi/4))
+    flat = blend(edge, top, 2, 3, section="bezier", points=[(1, 0), (0, 1)])
+    assert flat.volume == pytest.approx(1970)
+    for bad in (dict(section="conic"), dict(section="conic", rho=1.5), dict(rho=.5),
+                dict(section="bezier"), dict(points=[(1, 0), (0, 1)]), dict(section="round")):
+        with pytest.raises(ValueError):
+            blend(edge, top, 3, **bad)
+    with pytest.raises(ValueError, match='incorrect'):
+        blend(edge, edge[0], 3)
+    with pytest.raises(ValueError, match='another'):
+        blend(edge, Box(20, 10, 10).faces().sort_by(Axis.Z)[-1], 3)
+
+
+def test_radius_laws():
+    box = Box(10, 10, 10)
+    edge = box.edges().filter_by(lambda e: e.kind == GeomType.LINE and abs(e.center[0]-10) < 1e-9 and abs(e.center[1]-10) < 1e-9)
+    assert len(edge) == 1
+    quarter = 1-math.pi/4
+    grown = tapered_fillet(edge, 1, 2, (10, 10, 0))
+    assert grown.is_valid()
+    assert grown.volume == pytest.approx(1000-70/3*quarter)
+    assert tapered_fillet(edge, 2, 1, (10, 10, 10)).volume == pytest.approx(1000-70/3*quarter)
+    assert tapered_fillet(edge, 2, 0, (10, 10, 0)).volume == pytest.approx(1000-40/3*quarter)
+    rolled = variable_fillet(edge, 1, 2, (10, 10, 0))
+    assert rolled.is_valid()
+    assert 1000-4*10*quarter < rolled.volume < 1000-10*quarter
+    with pytest.raises(ValueError, match='one edge'):
+        tapered_fillet(box.edges().filter_by(Axis.Z), 1, 2, (0, 0, 0))
+
+
 def test_stale_selection_rejected():
     with BuildPart() as part:
         Box(10, 10, 10)
