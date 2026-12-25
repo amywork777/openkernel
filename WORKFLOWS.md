@@ -100,9 +100,9 @@ brought the swing, among other things.
   or inside an L: each round or chamfer stopped square at the corner and left
   a notch, with no error. Chamfers now run on until they meet, and so do
   rounds, with one exception: at a single such corner between straight edges,
-  with the upright square to the face, the ball swings about the upright. An earlier version
-  of this suite left out the sharp boss with a foot round; those cases are in
-  now, and the `corner` family was added for them.
+  with the upright square to the face, the ball swings about the upright. An
+  earlier version of this suite left out the sharp boss with a foot round;
+  those cases are in now, and the `corner` family was added for them.
 - **Rounds and chamfers that end at a drafted face** ended square to their
   edge instead. Inside a corner that left a gap before a wall leaning away,
   and on an open end the fill stuck out past the face, both with no error.
@@ -140,8 +140,6 @@ offset past a round to be refused, and now check the exact solid it makes.
 - **Holes that touch a round at one point** (`holes-touch-in-r6.0`) have the
   right volume and area, but OCCT's check calls the face's outlines crossing
   where they meet. They count as wrong.
-- **`consume-pill-1-1`**: a round as large as the half circles at the ends of
-  a slot is refused.
 - **Impossible sketches.** The 21 `toolarge` S-curves ask for more than fits,
   and pass by being refused. The first OpenKernel run refused nearly
   everything, so its 21 there mean nothing.
@@ -153,8 +151,8 @@ offset past a round to be refused, and now check the exact solid it makes.
 - **A spline that ends at a sharp inward corner** cannot be run on past its
   end, so a round or chamfer there is refused.
 - **The two kinds of round corner** described above are not a choice yet.
-  Which one a corner gets depends on whether its upright is square to the face
-  and its edges are straight, so one part can have both.
+  Which one a corner gets depends on its upright, its edges and whether other
+  such corners follow it, so one part can have both.
 - **Arcs that end at a drafted wall** still end square to their edge.
 - **Not covered:** a loft from a rectangle to a circle and then a shell.
 
