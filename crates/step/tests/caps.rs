@@ -146,3 +146,75 @@ fn tilted_flats_on_opposite_sides_of_a_ball() {
         }
     }
 }
+
+/// The balls that the faces of a body are on.
+fn balls(body: &openkernel_topo::Body) -> Vec<(openkernel_topo::FaceId, openkernel_geom::Sphere)> {
+    (body.faces())
+        .filter_map(
+            |f| match body.surface(body.face(f).surface?).def.as_basic()? {
+                Surface::Sphere(s) => Some((f, *s)),
+                _ => None,
+            },
+        )
+        .collect()
+}
+
+#[test]
+fn a_corner_that_is_an_eighth_of_a_ball_is_written_from_its_pole() {
+    use openkernel_model::{blend_edges, block};
+    let tilt = Frame::from_z(Vec3::new(0.02, -0.01, 0.03), Vec3::new(2., -1., 3.)).unwrap();
+    for frame in [Frame::world(), tilt] {
+        let bar = block(&frame, 0.04, 0.03, 0.02).unwrap();
+        let body = blend_edges(&bar, &bar.edges().collect::<Vec<_>>(), 0.003).unwrap();
+        let before = mass_properties(&body).unwrap();
+        for schema in [Schema::Ap203, Schema::Ap214, Schema::Ap242] {
+            let file = write_text(&body, schema).unwrap();
+            // Its three edges are a latitude and two meridians, which need
+            // no traces, and traces would only be near them.
+            assert!(!file.contains("PCURVE("));
+            let back = read_text(&file).unwrap().remove(0);
+            assert_eq!(check(&back), []);
+            let balls = balls(&back);
+            assert_eq!(balls.len(), 8);
+            for (face, ball) in balls {
+                let fins = back.loop_(back.face(face).loops[0]).fins();
+                let away = |fin| back.position(back.fin_vertex(fin).unwrap()) - ball.centre;
+                let mut lines = [0.; 3];
+                for (line, &fin) in lines.iter_mut().zip(fins) {
+                    *line = away(fin).dot(ball.axis) / ball.radius;
+                }
+                lines.sort_by(f64::total_cmp);
+                assert!((lines[2] - 1.).abs() < 1e-12 && lines[1].abs() < 1e-12);
+                assert!(lines[0].abs() < 1e-12);
+            }
+            let after = mass_properties(&back).unwrap();
+            assert!((before.volume / after.volume - 1.).abs() < 1e-12);
+            assert!((before.area / after.area - 1.).abs() < 1e-12);
+        }
+    }
+}
+
+#[test]
+fn eighths_that_share_a_ball_keep_the_traces_of_their_edges() {
+    use openkernel_model::{block, intersect, unite};
+    // Opposite eighths of one ball, joined by a cube inside it.
+    let part = |low: Vec3, size: f64| block(&Frame::at(low), size, size, size).unwrap();
+    let corner = |low: f64| part(Vec3::new(low + 0.5, low + 0.5, low), 1.);
+    let mut stock = part(Vec3::new(0., 0., -0.4), 0.8);
+    for low in [0., -1.] {
+        stock = unite(&stock, &corner(low)).unwrap();
+    }
+    let body = intersect(&stock, &sphere(&Frame::world(), 0.9).unwrap()).unwrap();
+    let held = balls(&body);
+    assert_eq!(held.len(), 2);
+    assert_eq!(held[0].1, held[1].1);
+    let before = mass_properties(&body).unwrap();
+    let file = write_text(&body, Schema::Ap214).unwrap();
+    assert_eq!(file.matches("PCURVE(").count(), 6);
+    let back = read_text(&file).unwrap().remove(0);
+    assert_eq!(check(&back), []);
+    assert_eq!(balls(&back).len(), 2);
+    let after = mass_properties(&back).unwrap();
+    assert!((before.volume / after.volume - 1.).abs() < 1e-8);
+    assert!((before.area / after.area - 1.).abs() < 1e-8);
+}

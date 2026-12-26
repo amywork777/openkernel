@@ -9,8 +9,8 @@ mod trim;
 use crate::{Component, DatumTolerance, Error, FormTolerance, Instance, Result};
 use openkernel_geom::{Circle, Curve, Ellipse, IntersectionCurve, Line, Plane, Surface};
 use openkernel_math::Vec3;
-use openkernel_topo::{Body, BodyKind, EdgeId, RegionId, ShellId, Side};
-use std::collections::HashMap;
+use openkernel_topo::{Body, BodyKind, EdgeId, FaceId, RegionId, ShellId, Side};
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 #[derive(Copy, Clone)]
@@ -106,7 +106,7 @@ fn refs(ids: &[usize]) -> String {
 // with the rim so a reader can recover a constant-v trim without
 // projecting an oblique curve across a seam or one of the poles.
 // Surfaces referenced by parameter curves are emitted before this pass.
-fn cap_frame(b: &Body, id: openkernel_topo::FaceId, surface: &Surface) -> Option<Surface> {
+fn cap_frame(b: &Body, id: FaceId, surface: &Surface) -> Option<Surface> {
     let Surface::Sphere(sphere) = surface else {
         return None;
     };
@@ -143,6 +143,31 @@ fn cap_frame(b: &Body, id: openkernel_topo::FaceId, surface: &Surface) -> Option
         ));
     }
     None
+}
+
+// The faces that are written on a sphere turned by `cap_frame`. Their trims
+// are then meridians and latitudes, which are exact without parameter curves,
+// and one on the sphere as it is held would settle the frame before the turn.
+// Faces that share a sphere share its frame, so none of them is turned.
+fn turned_caps(b: &Body) -> HashSet<FaceId> {
+    let mut users: HashMap<[u64; 4], Vec<(FaceId, &Surface)>> = HashMap::new();
+    for f in b.faces() {
+        let held = b.face(f).surface.and_then(|s| b.surface(s).def.as_basic());
+        if let Some(surface @ Surface::Sphere(s)) = held {
+            // Adding zero makes both zeros one, as they are when compared.
+            let key = [s.centre.x, s.centre.y, s.centre.z, s.radius].map(|v| (v + 0.0).to_bits());
+            users.entry(key).or_default().push((f, surface));
+        }
+    }
+    let alone = users.values().flat_map(|same| {
+        same.iter().filter(|&&(f, surface)| {
+            (same.iter()).all(|&(other, held)| other == f || held != surface)
+        })
+    });
+    alone
+        .filter(|&&(f, surface)| cap_frame(b, f, surface).is_some())
+        .map(|&(f, _)| f)
+        .collect()
 }
 
 // STEP requires an explicit space curve. Only reduce branches whose
@@ -419,6 +444,7 @@ impl File {
         let mut edges = HashMap::new();
         let mut curves = HashMap::new();
         let mut surfaces = HashMap::new();
+        let turned = turned_caps(b);
         for e in b.edges() {
             if traces && b.edge(e).tolerance.is_some() {
                 let (g, ring) = self.pair(b, e, &mut surfaces)?;
@@ -510,9 +536,10 @@ impl File {
             let bounded_circle = matches!(c, Curve::Circle(_))
                 && b.edge_ends(e).is_some()
                 && b.edge(e).fins.iter().any(|&fin| {
-                    b.face(b.fin_face(fin)).surface.is_some_and(|sid| {
+                    let face = b.fin_face(fin);
+                    b.face(face).surface.is_some_and(|sid| {
                         matches!(b.surface(sid).def.as_basic(), Some(Surface::Sphere(_)))
-                    })
+                    }) && !turned.contains(&face)
                 });
             let cached = if exact_arc || bounded_circle {
                 None
@@ -583,7 +610,9 @@ impl File {
                             continue;
                         }
                         let uv = match (c, surface) {
-                            (Curve::Circle(_), Surface::Sphere(_)) if bounded_circle => {
+                            (Curve::Circle(_), Surface::Sphere(_))
+                                if bounded_circle && !turned.contains(&b.fin_face(fin)) =>
+                            {
                                 b.edge_interval(e).and_then(|span| {
                                     let domain = openkernel_math::Interval::new(
                                         span.start.min(span.end),
