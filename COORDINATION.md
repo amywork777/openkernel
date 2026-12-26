@@ -6528,3 +6528,132 @@ a dart gets the swung round at every size, where it used to vary.
 Receipts, outside git: ~/openkernel-receipts/workflows-20261224/ (leftovers6)
 and ~/openkernel-receipts/workflow-gates/ (logs, logs-7d4d5f39-failed,
 logs-b05e950d-failed).
+
+## Fillets: 50 of 64, the vane, other sections, eased rounds, gates passed, 2026-12-26 (fifth entry)
+
+Fable. f0abb5ca on base 0d277471 (origin/main, unchanged at the fetch made
+before the push), 13 commits ahead of it. Every publication gate passed on
+f0abb5ca, as recorded below. It is pushed together with two commits that change
+no code: 4c68abc9 (demos/fillets/README.md) and this entry's.
+
+Two of the 13 are the other session's, put first at its request so that one
+gate run covers them: 50d5cd54 (its 1aa919cd, an XT file's curve parameters
+kept exact beside a singular end) and cf2c4373 (its 802a2fef, the STEP writer
+turns a corner that is an eighth of a ball to its pole again; it said this is
+what CI's geometry job has failed on for rounded and rolledtray).
+
+What the other 11 change, all general, no tolerance or guard relaxed:
+
+- Blend (20408a1a): a strip between two corner balls takes its sections on
+  parallel planes only where the edge keeps a real part along the line between
+  the balls. A half circle has none at its ends and rounding decided. This is
+  vane-on-a-spherical-crown (blend_vane.rs).
+- Geom (3c26ac89, 3743b2ef): a spline face that touches another along its own
+  end meets it there (iso_sections, contour, touches_at_rims, hidden). One
+  rule of 3c26ac89, in roots, lost a crossing in blend_rim and was taken back
+  in 3743b2ef before anything was pushed.
+- Blend (efdb0912, d40dad7e): sections that are not circles (conic by rho,
+  elliptic, curvature-keeping quartic, Bezier), tapered sections and rounds
+  whose radius changes evenly, along straight edges and round circular ones;
+  taper() for a profile drawn toward a point. Python has them.
+- Boolean (21980cb8): two spline faces whose curve cannot be followed are
+  passed over when their control nets share no more than a sheet twice the
+  tolerance thick, as other faces are by their stretches.
+- Blend (293e227a, d6a45e49): blend_tapered_chain and Python's eased_fillet, a
+  round whose radius is given at places along a smooth run of straight edges
+  and arcs.
+- Boolean (972b318f, f0abb5ca): see the next paragraph.
+
+A fault that reached main in 7bb076fa (the other session's, "Cut where two
+surfaces touch at one point and cross round it") and is corrected here. A
+spline's distance is measured, past its own edge, from the plane it has there,
+and is nothing all over that plane. Two rules took a point of that plane for a
+point of the surface: touch_at_vertex in boolean/arrange.rs moved the meeting
+of an edge and a spline face to a vertex units away, and an intersection curve
+that ended past a spline's edge where the normals agree was taken to end at a
+touch, so its cut joined nothing, was dropped, and the body came out closed,
+without faults and with the wrong volume (13.33 and 14.0 for 12.8, parabolic
+hollows cut along three edges of a block, seen with this series on top of
+7bb076fa). 972b318f asks that such a point be on the spline itself
+(past_the_edge), and refuses otherwise. On main as it was, 0d277471, the same
+cuts through the public API were all refused, in every order, turned and not:
+no wrong solid was found on main by that route. Lofted and imported spline
+faces were not searched. spline_edge_touch.rs holds it, from main's API only.
+
+brep-bench fillet category, 64 cases, the bench's own measurer, unchanged
+harness and cases, wheel built from git archive of the commit. Two tallies,
+which are not the same thing:
+
+    official adapter (kernels/openkernel, unchanged, task 92e5e1f2's)
+    133128d1  OpenKernel 29 pass / 33 refused / 2 wrong
+    a92783eb  OpenKernel 49 pass / 15 refused / 0 wrong   (on main before this)
+    f0abb5ca  OpenKernel 50 pass / 14 refused / 0 wrong
+    OCCT 8.0.1.1.0  43 pass / 10 refused / 9 wrong / 1 built / 1 crashed (not rerun)
+
+    further constructors (a second adapter in this lane's private copy of the
+    bench, not part of brep-bench, not offered upstream)
+    f0abb5ca  OpenKernel 63 pass / 1 refused / 0 wrong
+
+Official: the one more than a92783eb is the vane. 36 pass in both kernels,
+OpenKernel alone 14, Open CASCADE alone 7 (all cases the adapter has no
+constructor for). Of the 14 refusals 13 have no adapter constructor and one is
+drafted-cross-inside-corners-run-into-its-rounds, which has no settled answer
+in the bench. With the further constructors the drafted cross is the one
+refusal and Open CASCADE passes nothing OpenKernel does not. No outcome was
+lost against a92783eb. Five passing STEP files differ from a92783eb's in bytes
+and in nothing the measurer reads (box-all-edges, l-prism-convex-edges,
+notched-cube-inside-corner and the two pocket-floor-round-as-tight-as-its-
+corners cases: eighth-ball corners, cf2c4373). Worst error among the passes is
+3.4e-11 of the area (tee-of-two-cylinders).
+
+Publication gates on f0abb5ca, base 0d277471, one run from 22:45 on the 25th,
+never interrupted, free disk 108 GiB or more throughout. The published scripts
+were used with only paths, commits and tags changed:
+
+- Control freeze: passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: passed at
+  the first attempt, 72 of 72 on both sides, fields equal.
+- Geometry controls with OCCT readback: passed.
+- Paired seen replay, 588 cases, 90 s deadline unchanged: baseline 474 pass,
+  candidate 474 pass, none gained, none lost, in every phase. Holdouts were
+  not opened.
+- Translated Sheets gate batches: 41 of 41 passed, the frozen source pins of
+  exchange_closed_path_sweeps among them. The core batches ran the whole
+  workspace's tests with all features (1,252 Rust tests, 0 failed, 0 ignored;
+  another 112 in the fillet batch of 21 model targets; python/tests 340
+  passed, 2 skipped).
+- The seven import post-checks, the 512-model paired audit among them: passed
+  at the first attempt.
+
+Also run on f0abb5ca before the gates: cargo fmt --check; clippy --release
+--workspace --all-targets -D warnings, and with --all-features; the 512-model
+replay as a preflight; onshape-referee/occt.py in ap214 and ap242; the classic
+workflow suite, 431 pass of 453 with no row's verdict changed.
+
+Two earlier gate runs of this lane are NOT passes, and what tripped them is
+not in this push:
+
+- a42405c5 never passed the imported-Boolean control in six attempts. In four
+  some rows timed out or had their inputs blocked, on one side or both; in the
+  two where all 72 ran, fields differed from the fresh baseline. That was
+  traced to a rule in mass.rs for faces of a sphere, more accurate and not
+  bit-equal.
+- 4153b9e3 passed the controls and the replay and 40 batches, and stopped at
+  the 41st on the frozen pin of crates/geom/src/nurbs_surface.rs, which it
+  changed (the nearest point of a spline looked for from more than one start).
+
+Held back for Amy, on local branches only (fillet-full-d91446c1): the mass rule
+with the exact-cylinder strips that need it (4 of the 512 audit rows move by
+3e-10 or less), and the nearest-point change in the pinned file. Without the
+second, five sections that taper to a point between walls that are not square
+are refused; blend_section.rs names them. Neither baseline nor pin was touched.
+
+Still refused or not addressed: plain Booleans whose curve ends at a touch on a
+spline's edge (two parabolic hollows are refused, not cut); three section
+blends at one corner; skew alternating corners (in work, local); consumed
+stopping faces; asymmetric seams; the drafted cross.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-0d277471/ (scripts,
+logs), ~/openkernel-receipts/fillet-demo-20261224/candidate-f0abb5ca/, and for
+the two runs that are not passes ~/openkernel-receipts/fillet-gates-a42405c5/
+and ~/openkernel-receipts/fillet-gates-4153b9e3/.
