@@ -195,9 +195,13 @@ fn a_solid_pinched_where_surfaces_touch_comes_back_as_it_was() {
     let rod = cylinder(&Frame::world(), 36.0, 46.0).unwrap();
     let ring = torus(&Frame::at(Vec3::new(46.0, 0.0, 23.0)), 12.5, 2.5).unwrap();
     let cut = subtract(&rod, &ring).unwrap();
-    let turn =
-        Transform::rotation(Vec3::new(3.0, -8.0, 5.0), Vec3::new(1.0, 2.0, -0.5), 0.9).unwrap();
-    for body in [copy_under(&cut, &turn), cut] {
+    // Turned many ways, so that a value that is only nearly kept shows.
+    let turned = (1..=12).map(|i| {
+        let axis = Vec3::new(1.0, 2.0, -0.5);
+        let turn = Transform::rotation(Vec3::new(3.0, -8.0, 5.0), axis, 0.45 * f64::from(i));
+        copy_under(&cut, &turn.unwrap())
+    });
+    for body in turned.chain([cut.clone()]) {
         let file = write_text(&[&body], &Default::default()).unwrap();
         assert_eq!(rewrite_text(&file).unwrap(), file);
         let back = read_text(&file).unwrap().remove(0);

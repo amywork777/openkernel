@@ -50,6 +50,38 @@ pub struct IntersectionCurve {
     cubic: [bool; 2],
 }
 
+/// The parameters and scales of a chart after its first point, as the
+/// reference gives them: with chords of length C and angles a and b between
+/// the tangent at a chart point and the chords after and before it,
+///   t[i+1] = t[i] + C[i] f[i],   f[i] = f[i-1] cos b[i] / cos a[i],
+/// from the parameter and the scale at the first point.
+fn parametrise(chart: &mut [ChartPoint]) -> Result<()> {
+    const SHARP: GeomError =
+        GeomError::OutOfRange("intersection curve chart, which turns too sharply");
+    let (mut t, mut scale) = (chart[0].t, chart[0].scale);
+    for i in 1..chart.len() {
+        let (from, at) = (chart[i - 1], chart[i]);
+        let before = at.point - from.point;
+        let length = before.norm();
+        let cos_b = at.tangent.dot(before) / length;
+        if cos_b.is_nan() || cos_b <= 0.0 || from.tangent.dot(before) <= 0.0 {
+            return Err(SHARP);
+        }
+        t += length * scale;
+        if let Some(next) = chart.get(i + 1) {
+            let after = next.point - at.point;
+            let cos_a = at.tangent.dot(after) / after.norm();
+            if cos_a.is_nan() || cos_a <= 0.0 {
+                return Err(SHARP);
+            }
+            scale *= cos_b / cos_a;
+        }
+        chart[i].t = t;
+        chart[i].scale = scale;
+    }
+    Ok(())
+}
+
 impl IntersectionCurve {
     /// A curve on both surfaces through the given points in order.
     ///
@@ -127,13 +159,6 @@ impl IntersectionCurve {
             points.reverse();
             ways.reverse();
         }
-        // Parameters as the reference gives them: with chords of length
-        // C and angles a and b between the tangent at a chart point and
-        // the chords after and before it,
-        //   t[i+1] = t[i] + C[i] f[i],   f[i] = f[i-1] cos b[i] / cos a[i],
-        // from the base parameter and base scale.
-        const SHARP: GeomError =
-            GeomError::OutOfRange("intersection curve chart, which turns too sharply");
         let nearest = |ways: [Vec3; 2], chord: Vec3| {
             let ways = ways.map(|w| if w.dot(chord) < 0.0 { -w } else { w });
             ways[usize::from(ways[1].dot(chord) > ways[0].dot(chord))]
@@ -145,33 +170,15 @@ impl IntersectionCurve {
                 _ => tangent_at(p),
             })
             .collect::<Result<Vec<Vec3>>>()?;
-        let mut chart: Vec<ChartPoint> = Vec::with_capacity(points.len());
-        let (mut t, mut scale) = (base_parameter, base_scale);
-        for i in 0..points.len() {
-            if i > 0 {
-                let before = points[i] - points[i - 1];
-                let length = before.norm();
-                let cos_b = tangents[i].dot(before) / length;
-                if cos_b.is_nan() || cos_b <= 0.0 || tangents[i - 1].dot(before) <= 0.0 {
-                    return Err(SHARP);
-                }
-                t += length * scale;
-                if i + 1 < points.len() {
-                    let after = points[i + 1] - points[i];
-                    let cos_a = tangents[i].dot(after) / after.norm();
-                    if cos_a.is_nan() || cos_a <= 0.0 {
-                        return Err(SHARP);
-                    }
-                    scale *= cos_b / cos_a;
-                }
-            }
-            chart.push(ChartPoint {
-                point: points[i],
-                tangent: tangents[i],
-                t,
-                scale,
-            });
-        }
+        let mut chart: Vec<ChartPoint> = (points.into_iter().zip(tangents))
+            .map(|(point, tangent)| ChartPoint {
+                point,
+                tangent,
+                t: base_parameter,
+                scale: base_scale,
+            })
+            .collect();
+        parametrise(&mut chart)?;
         let mut curve = IntersectionCurve {
             surfaces: [Arc::new(first), Arc::new(second)],
             chart,
@@ -222,7 +229,13 @@ impl IntersectionCurve {
             .chain(ends[1])
             .collect::<Vec<_>>();
         let start = all[0];
-        let curve = IntersectionCurve::with_base(first, second, all, false, base, scale)?;
+        let mut curve = IntersectionCurve::with_base(first, second, all, false, base, scale)?;
+        if ends[0].is_some() && curve.chart[0].point == start {
+            // Back over a chord and on again rounds. What was given holds.
+            curve.chart[1].t = base_parameter;
+            curve.chart[1].scale = base_scale;
+            parametrise(&mut curve.chart[1..])?;
+        }
         let touches = [0, 1].map(|end| ends[end].is_none() || curve.touching[end]);
         if curve.chart[0].point != start || touches != [true; 2] {
             return Err(GeomError::OutOfRange(
