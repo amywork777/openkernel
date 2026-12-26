@@ -387,3 +387,80 @@ fn the_rims_of_two_pockets_that_reach_into_each_other_are_refused() {
         refused.map(|b| b.faces().count())
     );
 }
+
+/// The slot of a U, 3 wide and 3 deep in plan: the top edges of its two
+/// walls and of its end, and the upright edge inside one of its corners.
+/// That edge is filled first and the top edges beside it make one run
+/// round the fill. At the slot's other corner the upright is left sharp,
+/// and the run comes to it straight, where it and the third top edge
+/// swing about that upright: the run stops short of the vertex as a lone
+/// edge does and the two are joined by the part of a torus the ball
+/// sweeps. A run that ended so was refused.
+#[test]
+fn a_run_that_ends_where_it_swings_about_a_sharp_edge() {
+    let height = 4.0;
+    let body = prism(YOU, height);
+    let edge = |x: f64, y: f64, z: f64| {
+        let found: Vec<_> = (body.edges())
+            .filter(|&e| {
+                let [a, b] = body.edge_ends(e).unwrap().map(|v| body.position(v));
+                a.lerp(b, 0.5).distance(Point3::new(x, y, z)) < 1e-9
+            })
+            .collect();
+        assert_eq!(found.len(), 1);
+        found[0]
+    };
+    let chosen = [
+        edge(2.0, 3.5, height),
+        edge(3.5, 2.0, height),
+        edge(5.0, 3.5, height),
+        edge(2.0, 2.0, height / 2.0),
+    ];
+    let q = 1.0 - PI / 4.0;
+    for r in [0.25, 0.6] {
+        let round = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("radius {r}: {e:?}"));
+        assert_eq!(check(&round), []);
+        // The U's 10 faces, the fill, three rounds, the torus round the
+        // fill and the torus about the sharp edge.
+        assert_eq!(round.faces().count(), 16);
+        let spandrel = q * r * r;
+        // The spandrel's centroid, from either of its two faces.
+        let centroid = (r.powi(3) / 2.0 - PI * r * r / 4.0 * (r - 4.0 * r / (3.0 * PI))) / spandrel;
+        let about_the_fill = spandrel * PI / 2.0 * (r + centroid);
+        let about_the_edge = PI / 2.0 * r.powi(3) * (5.0 / 6.0 - PI / 4.0);
+        let expected = 26.0 * height + spandrel * height
+            - spandrel * (2.0 * (3.0 - r) + 3.0)
+            - about_the_fill
+            - about_the_edge;
+        // The area tells a face laid twice from one laid once, which the
+        // volume does not. The fill puts a quarter of a cylinder in place
+        // of two strips of wall and a spandrel on the top and the bottom;
+        // each round a quarter of a cylinder in place of two strips, and
+        // takes a spandrel from the face it runs out through; the torus
+        // round the fill takes a strip of it and a quarter ring of the
+        // top; and the swing a quarter of a disc of the top.
+        let quarter = PI / 2.0;
+        let area = 52.0
+            + 30.0 * height
+            + height * r * (quarter - 2.0)
+            + 2.0 * spandrel
+            + (quarter - 2.0) * r * (2.0 * (3.0 - r) + 3.0)
+            - 2.0 * spandrel
+            + quarter * r * r * (PI - 3.5)
+            + quarter * r * r * (quarter - 1.5);
+        let found = mass_properties(&round).unwrap();
+        assert!(
+            (found.volume - expected).abs() < 1e-9 * expected,
+            "radius {r}: volume {} for {expected}",
+            found.volume
+        );
+        assert!(
+            (found.area - area).abs() < 1e-9 * area,
+            "radius {r}: area {} for {area}",
+            found.area
+        );
+        assert!(tessellate(&round, &FacetOptions::new(r * 0.05, 0.1))
+            .unwrap()
+            .is_closed());
+    }
+}

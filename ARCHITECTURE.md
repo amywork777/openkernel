@@ -1549,7 +1549,9 @@ the radius and nothing else of the body may come within a radius of the
 vertex, or the blend is refused as `TooLarge`. Where the sharp edge leans
 from the shared face the ball's centre would go round an ellipse, which
 is not done: the two rounds stop flat at the vertex as before. A run of
-blends sewn into one tool that ends at such a vertex is refused.
+blends sewn into one tool may come straight to such a vertex: it stops as
+short of it as a lone edge does, flat, and is joined up there the same
+way.
 
 A run of blends sewn into one tool goes round each arc of the run on a
 torus about the arc's axis, and every side of the tool's section sweeps a

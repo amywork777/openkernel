@@ -59,13 +59,13 @@ fn far_end(ends: [VertexId; 2], vertex: VertexId) -> VertexId {
 }
 
 /// The vertices of `body` where two of the edges to be rounded swing about
-/// a sharp one, or why the ball cannot swing at one of them. `chained` are
-/// the edges that get a tool with the edges they run on into.
+/// a sharp one, or why the ball cannot swing at one of them. Either may be
+/// the last edge of a run that gets one tool: the run stops short of the
+/// vertex as a lone edge does.
 pub(super) fn find(
     body: &Body,
     rolled: &BTreeMap<EdgeId, Rolled>,
     chosen: &BTreeSet<EdgeId>,
-    chained: &BTreeSet<EdgeId>,
     radius: f64,
 ) -> Result<Vec<Swing>, BlendError> {
     let tol = body.res_linear();
@@ -147,12 +147,6 @@ pub(super) fn find(
             let reach = [across_a[on_a], across_b[on_b]];
             if reach[0].cross(reach[1]).norm() <= SQUARE {
                 continue;
-            }
-            if chained.contains(&a.edge) || chained.contains(&b.edge) {
-                return Err(BlendError::Unsupported(
-                    a.edge,
-                    "a run of blends that ends where rounds swing about a sharp edge",
-                ));
             }
             // The ball touches the sharp edge one radius along it, and must
             // find nothing else of the body in its way as it swings.

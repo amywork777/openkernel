@@ -1440,7 +1440,7 @@ fn blend_once_ending(
         .collect();
 
     // Vertices where two rounds swing about an edge left sharp.
-    let swings = swing::find(body, &rolled, &chosen, &chained, radius)?;
+    let swings = swing::find(body, &rolled, &chosen, radius)?;
 
     // Corners where three blended edges meet.
     let mut corners: BTreeMap<VertexId, Corner> = BTreeMap::new();
@@ -1522,7 +1522,7 @@ fn blend_once_ending(
     let mut kept: Vec<Rest> = Vec::new();
     for chain in &chains {
         let first = chain.links[0].0;
-        let (mut tool, beside) = chain_tool(body, &rolled, &corners, chain, radius)?;
+        let (mut tool, beside) = chain_tool(body, &rolled, &corners, &swings, chain, radius)?;
         // A run that comes to a round wall ends flat at the vertex, and
         // where the wall leans over the run has cut into it by then.
         if let (Some(&(e, from, _)), Some(&(f, _, to))) = (chain.links.first(), chain.links.last())
@@ -2310,6 +2310,7 @@ fn chain_tool(
     body: &Body,
     rolled: &BTreeMap<EdgeId, Rolled>,
     corners: &BTreeMap<VertexId, Corner>,
+    swings: &[swing::Swing],
     chain: &Chain,
     radius: f64,
 ) -> Result<(Body, Vec<Surface>), BlendError> {
@@ -2323,15 +2324,15 @@ fn chain_tool(
         .collect();
     // A chain that comes straight to a corner where three blends meet in
     // a ball stops where a lone edge does: in the plane through the
-    // ball's centre square to the edge, and the corner has the rest.
+    // ball's centre square to the edge, and the corner has the rest. One
+    // that comes straight to a vertex where it swings about a sharp edge
+    // with another round stops as short of it as a lone edge does, flat,
+    // and the two are joined up there afterwards.
     if !chain.closed {
         let last = spans.len() - 1;
         for (index, end) in [(0, 0), (last, 1)] {
             let (edge, from, to) = chain.links[index];
             let vertex = if end == 0 { from } else { to };
-            let Some(corner) = corners.get(&vertex) else {
-                continue;
-            };
             if !matches!(rolled[&edge].shape, Shape::Straight { .. }) {
                 continue;
             }
@@ -2340,7 +2341,13 @@ fn chain_tool(
             let Some(inward) = (there - here).normalized() else {
                 continue;
             };
-            let short = corner.to_centre.dot(inward);
+            let short = match corners.get(&vertex) {
+                Some(corner) => corner.to_centre.dot(inward),
+                None => match swing::stop(swings, edge, vertex, radius) {
+                    Some(short) => short,
+                    None => continue,
+                },
+            };
             if short >= length * (1.0 - 1e-9) {
                 return Err(BlendError::TooLarge(edge));
             }
@@ -2514,9 +2521,9 @@ fn run_tool(
             } else {
                 sections[j].ahead
             };
-            // An end that stops short at a corner's ball has no need to.
-            let short = sections[j].point.distance(body.position(vertex)) > 1e-9 * radius;
-            if corners.contains_key(&vertex) && short {
+            // An end that stops short of its vertex, at a corner's ball or
+            // where it swings about a sharp edge, has no need to.
+            if sections[j].point.distance(body.position(vertex)) > 1e-9 * radius {
                 continue;
             }
             if corners.contains_key(&vertex)
