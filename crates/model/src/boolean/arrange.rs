@@ -384,12 +384,26 @@ fn only_touch(bodies: [&Prepared; 2], faces: [usize; 2], merge: f64) -> bool {
     })
 }
 
+/// Whether a point is past the edge of a spline surface by more than
+/// `within`. A spline's distance is measured, past its own edge, from the
+/// plane it has there, and is nothing all over that plane: a point of the
+/// plane is no point of the surface for that.
+fn past_the_edge(surface: &Surface, p: Point3, within: f64) -> bool {
+    let Surface::Nurbs(spline) = surface else {
+        return false;
+    };
+    let (u, v) = spline.parameters_of(p);
+    spline.point(u, v).distance(p) > within
+}
+
 /// Where an edge meets the surface of a face of the other body at a
 /// parameter. Where it only touches the surface the parameter is a double
 /// root, and rounding leaves the place open by the square root of itself. A
 /// vertex of the face or of the edge that the edge cannot be told from the
 /// surface on the way to is that place: a round whose end lies on a wall
-/// touches the wall's edge just where its own edge ends.
+/// touches the wall's edge just where its own edge ends. The vertex is on
+/// the surface itself: one in the plane a spline carries on in past its
+/// edge is where the edge left the surface, and it touches nothing there.
 fn touch_at_vertex(
     body: &Prepared,
     edge: &EdgeData,
@@ -413,6 +427,7 @@ fn touch_at_vertex(
         .filter(|&v| {
             let near = edge.nearest(v);
             near.distance <= merge
+                && !past_the_edge(surface, v, merge)
                 && (0..=4).all(|i| {
                     let at = t + (near.parameter - t) * f64::from(i) / 4.0;
                     surface.signed_distance(edge.curve.point(at)).abs() <= rounding
@@ -778,17 +793,25 @@ pub(crate) fn arrange(
             if stops {
                 // One that ends where the surfaces touch is all there is of
                 // it: the curves that cross there each end at the point, and
-                // it is a vertex of the result.
+                // it is a vertex of the result. The point is on both
+                // surfaces: a curve followed past the edge of a spline, in
+                // the plane the spline has there, ends where nothing is, and
+                // stops there as any other does.
                 let touching = match curve.as_ref() {
                     Curve::Intersection(held) => held.ends_where_surfaces_touch(),
                     _ => [false; 2],
                 };
                 let ends = [range.interval.low, range.interval.high];
-                found.extend(ends.into_iter().zip(touching).map(|(t, touching)| Cut {
-                    t,
-                    radius: merge,
-                    snap: None,
-                    stop: !touching,
+                found.extend(ends.into_iter().zip(touching).map(|(t, touching)| {
+                    let end = curve.point(t);
+                    let touching =
+                        touching && !surfaces.iter().any(|s| past_the_edge(s, end, merge));
+                    Cut {
+                        t,
+                        radius: merge,
+                        snap: None,
+                        stop: !touching,
+                    }
                 }));
             }
             found.sort_by(|a, b| a.t.total_cmp(&b.t));
