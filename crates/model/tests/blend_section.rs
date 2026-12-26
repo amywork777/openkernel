@@ -630,9 +630,10 @@ fn a_straight_edge_beside_a_cylinder() {
 ///
 /// Two of them that share a face both touch it where their ends on it
 /// cross, so the curve they meet in ends at a point where they touch each
-/// other. An intersection curve cannot yet end at such a point, and until
-/// it can the corner is refused: what is held here is that it is never
-/// made wrong.
+/// other, at the edge of each one's face. Two are made. With the third the
+/// curve is followed past the edge of a face, where it ends at no point of
+/// that surface, and until it ends where the faces touch the corner is
+/// refused: what is held here is that it is never made wrong.
 #[test]
 fn blends_that_meet_at_a_corner_cut_each_other_or_are_refused() {
     let side = 10.0;
@@ -654,8 +655,11 @@ fn blends_that_meet_at_a_corner_cut_each_other_or_are_refused() {
     let (one, two) = (d * d / 6.0 * side, d * d * d / 15.0);
     for count in [2, 3] {
         let section = BlendSection::Conic { rho: 0.5 };
-        let Ok(round) = blend_edges_with_section(&cube, &edges[..count], d, d, &section) else {
-            continue;
+        let made = blend_edges_with_section(&cube, &edges[..count], d, d, &section);
+        let round = match made {
+            Ok(round) => round,
+            Err(_) if count == 3 => continue,
+            Err(error) => panic!("two blends that share a face: {error}"),
         };
         assert_eq!(check(&round), []);
         assert!(tessellate(&round, &FacetOptions::default())

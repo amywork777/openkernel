@@ -958,6 +958,16 @@ an edge on it may have one vertex and still cover the curve's whole domain.
 A ring that touches a rod from outside cuts a groove in it that closes to
 nothing at the point: one material region and one vertex with two fans.
 
+The point is one of both surfaces. A spline's distance is measured, past
+its own edge, from the plane it has there, and is nothing all over that
+plane, so a curve followed past the edge of a spline ends where the normals
+agree and nothing is. Such an end stops the curve as one that could be
+followed no further does, and the Boolean is refused: the curve between two
+blends that leave the same face, which ends where they touch at the edge of
+each one's face, is a cut only if it was followed to that point itself. For
+the same reason the vertex at which an edge is taken to touch a spline face
+is one on the spline, and not one in that plane.
+
 A straight blend, a run of them or a chamfer that ends at a cylinder, cone,
 sphere or torus ends on that surface carried on under the edge, if all of its
 section comes to the surface (`blend/mitre.rs`).
