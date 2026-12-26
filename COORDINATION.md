@@ -7059,3 +7059,117 @@ was done.
 Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-f0c35ebc/ (scripts,
 logs, batch-logs), ~/openkernel-receipts/fillet-demo-20261224/candidate-e1eb4b2a/
 and differential/.
+
+## Fillets: whether a point is in a face, asked on the line of one of its sides, gates passed, 2026-12-26 (ninth entry)
+
+Fable. df426943 on base 4f978e25 (origin/main, unchanged at the fetch made
+before the push), one commit. Every publication gate passed on df426943, as
+recorded below. It is pushed together with this entry's commit, which
+changes only this file.
+
+This is the refusal the eighth entry said had been read and not mended.
+General, no tolerance or guard relaxed.
+
+- A point on the line of a side of a face, beyond the side's end, is outside
+  the face (df426943, crates/topo/src/outline.rs). Whether a point is in a
+  face is told by counting the sides a line from it crosses in the
+  parameters of the surface. A side that lies along that line was counted by
+  its two ends apart, each by which side of the line it fell on, and where
+  rounding put one end a hair to one side and the other on the line the
+  count came out odd or even by the sense of the face: a point well beyond
+  the end of the side was then taken to be in the face. Each side is now
+  counted once, by one rule for the whole of it, on flat and on periodic
+  surfaces alike. Unit test: a face with a side whose ends differ in one
+  parameter by less than 1e-15 and are not equal, either end the one off the
+  line, both senses of the face; points beyond either end are outside, points
+  beside the side are in or out as they lie. It fails on the code before.
+  This was the trapezoid 4 degrees from square of the eighth entry, and, more
+  widely, bodies with a hole or a boss turned about an axis before rounding:
+  a holed block with five edges at a corner rounded or not by how it was
+  turned. Test: the block turned eight ways, 14 faces each, volume and area
+  worked out by hand to one part in a billion (it is committed with the next
+  push, which is not part of this one).
+
+The same 400 random prisms as the seventh and eighth entries', at df426943:
+353 rounded by both, 31 refused here and rounded by Open CASCADE, 16 by
+neither, none by OpenKernel alone (352 / 32 / 16 / 0 at e1eb4b2a). The one
+that is new is the trapezoid, 14 faces in both kernels, volume 2540.097195
+here and 2540.097220 there. No case rounded before has a different volume or
+number of faces; all 353 read back valid, one solid; none has faces lying on
+each other. The 31 still refused are all the fill and round at a corner.
+
+A second trial, new with this entry: 400 random bodies with curved faces in
+thirteen families (a post, a hole, a pocket, a notch, a stud, a cone, a
+countersink, a shaft, crossed holes, a dome, a slanted facet and so on, some
+turned a quarter about an axis), a random half or so of the edges chosen,
+one radius, rounded by both kernels and measured by Open CASCADE with its
+tolerance form of the mass properties (its default form is off by up to
+7e-5 on faces bounded by intersection curves, which first read as
+differences that were not there).
+
+- At e1eb4b2a: 372 rounded by both, 20 refused here and rounded by Open
+  CASCADE, 5 by neither, 3 by OpenKernel alone.
+- At df426943: 379 / 13 / 5 / 3. The seven gained are all cut edges that do
+  not close on turned bodies, the fault above, and all seven have Open
+  CASCADE's volume. No other case changed.
+- Where two holes cross and the edges where they meet are rounded, the two
+  kernels' volumes differ in 11 cases by up to 2 percent of what the round
+  takes. A reference made by sampling the rolling ball directly, neither
+  kernel's surface, sides with OpenKernel in the three cases it was run on
+  (reference 57.937 +- 0.054, here 57.917, Open CASCADE 59.194; 12.680 +-
+  0.013, 12.674, 12.834; 2.9956 +- 0.0035, 2.9937, 3.0032). Open CASCADE's
+  solids there are valid and off.
+- The 13 still refused where Open CASCADE answers: 7 are the fill and round
+  at a corner; 2 a ball that rests on two planes and a cylinder; 2 a round
+  beside a notch whose other edges are chosen too; 1 two rounds that touch
+  where they cross; 1 three rounds at a corner of three planes far from
+  square. The causes of the last four have been found and mended locally
+  in reduced forms of them; whether the four cases themselves now round is
+  for the next trial. None of that is part of this push.
+- Found on the way and on main since before this lane: a round that ends on
+  the curved wall of a notch stops a hair short of it at some radii and
+  leaves a step a few thousandths of the radius wide, a valid solid one face
+  too many. It passes every check of validity and volume that the trials
+  made, and was seen by the count of faces. Mended locally since, not part
+  of this push.
+
+brep-bench fillet category at df426943: nothing moved. Official adapter 50
+pass / 14 refused / 0 wrong; further constructors (private copy, not part of
+brep-bench) 63 / 1 / 0. No row's verdict, volume, area or face count differs
+from e1eb4b2a's.
+
+Checked before the gates: whole workspace, all features, 1,433 tests, 0
+failed, 0 ignored; cargo fmt --check; clippy --release --workspace
+--all-targets -D warnings, and with --all-features; python/tests 340 passed,
+2 skipped; all 588 seen replay cases run again with a probe built from
+df426943, every verdict as in the gated run of e1eb4b2a and all 474 passes'
+STEP and XT files byte for byte the same.
+
+Publication gates on df426943, base 4f978e25, one run from 10:52 to 12:34 on
+the 26th, free disk 87 GiB or more throughout. It was not interrupted; this
+lane's own test runs of later work held the shared cargo lock a dozen times
+between batches 1 and 28, from a few seconds to four minutes at a time, and
+twice waited some minutes for it themselves; no build or test of this
+lane's ran during the timed stages or the import post-checks. The
+published scripts were used with only paths, commits and tags changed, and
+the gate worktree named by its real path:
+
+- Control freeze: passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: passed at
+  the first attempt, 72 of 72 on both sides, fields equal.
+- Geometry controls with OCCT readback: passed.
+- Paired seen replay, 588 cases, 90 s deadline unchanged: baseline 474 pass,
+  candidate 474 pass, none gained, none lost. Holdouts were not opened.
+- Translated Sheets gate batches: 41 of 41 passed, the frozen source pins
+  among them (1,255 Rust tests in the core batches, 0 failed, 0 ignored;
+  another 131 in the fillet batch; python/tests 340 passed, 2 skipped).
+- The seven import post-checks, the 512-model paired audit among them: passed.
+
+The fill and round at a corner (31 prisms and 7 studs), open in the eighth
+entry: Amy has chosen that the fill goes first and the round ends in a flat
+step at its arc. Not started; it will come with its own gates.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-4f978e25/ (scripts,
+logs, batch-logs, import-post, replay-results),
+~/openkernel-receipts/fillet-demo-20261224/candidate-df426943/ and
+differential/ (curved/ for the second trial).
