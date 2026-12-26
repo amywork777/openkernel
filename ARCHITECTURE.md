@@ -1605,6 +1605,22 @@ that turn out (`crates/model/tests/blend_prism.rs`, against the volume
 worked out by hand). Such a run was refused before. One that comes to
 a ball along an arc still is.
 
+An edge that goes first because it is the odd one at one end may come
+at its other end to a corner whose three edges are all alike: the
+upright edge of a boss is convex between the two concave edges of the
+foot, and convex among the convex edges of the top. It is rounded
+first from end to end, running out through the top as it does through
+the plate, and leaves an arc at each end. The two edges of the top
+then make a run with that arc between them, and a round of the edge's
+own radius turned about its axis is the ball the three would have met
+in, so the result is what rounding the corner at once would give. A
+pocket is the same turned inside out. If two edges of such a corner go
+first and the third does not the blend is refused as `Unsupported`:
+the two would mitre and leave the third no arc to go round. Every edge
+of a boss on a plate and of a pocket in a block is rounded so
+(`blend_prism.rs` again); before, both were refused, as an edge odd at
+one corner and not at another.
+
 Where every edge of a convex solid with flat faces is rounded, what is
 left is every ball of the radius that fits inside the solid: the solid
 shrunk by the radius and grown again

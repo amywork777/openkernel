@@ -1180,8 +1180,10 @@ fn mixed_corners(
     let mut found: Vec<StagedCorner> = Vec::new();
     let mut seen = BTreeSet::new();
     // Edges that must be blended in the second pass: those that are not
-    // odd at some mixed corner, or meet others at a corner all alike.
+    // odd at some mixed corner.
     let mut later = BTreeSet::new();
+    // The corners whose three edges are all alike.
+    let mut alike: Vec<(VertexId, Vec<EdgeId>)> = Vec::new();
     let mut vertices = BTreeSet::new();
     for &edge in chosen {
         if let Some(ends) = body.edge(edge).ends {
@@ -1209,7 +1211,7 @@ fn mixed_corners(
         }
         let convex = all.iter().filter(|h| h.convex).count();
         if convex == 0 || convex == 3 {
-            later.extend(around);
+            alike.push((vertex, around));
             continue;
         }
         let k = (0..3)
@@ -1252,6 +1254,49 @@ fn mixed_corners(
             m.primary,
             "an edge that is odd at one mixed corner and not at another",
         ));
+    }
+    // An edge that is odd at one end may come at the other to a corner
+    // all alike. Blended first it runs out through the face across that
+    // corner and leaves an arc there, as it does at its mixed corner, and
+    // the other two edges then carry on round that arc: a round as tight
+    // as the corner it turns, which is the ball the three would have met
+    // in. Where all three are blended first they meet in the ball at once.
+    // Two of the three cannot be: they would mitre, and the third would
+    // have no arc to go round.
+    let first: BTreeSet<EdgeId> = found.iter().map(|m| m.primary).collect();
+    for (vertex, around) in alike {
+        let odd: Vec<EdgeId> = (around.iter().copied())
+            .filter(|e| first.contains(e))
+            .collect();
+        let edge = match odd[..] {
+            [] | [_, _, _] => continue,
+            [edge] => edge,
+            _ => {
+                return Err(BlendError::Unsupported(
+                    odd[0],
+                    "two edges that are odd at mixed corners and meet a third that is not",
+                ))
+            }
+        };
+        let held = analyse(body, edge)?;
+        let unsupported = |what| BlendError::Unsupported(edge, what);
+        let Shape::Straight { ends } = held.shape else {
+            return Err(unsupported("an edge that is not straight"));
+        };
+        let far = if ends[0] == vertex { ends[1] } else { ends[0] };
+        let position = body.position(vertex);
+        let along = (body.position(far) - position)
+            .normalized()
+            .ok_or(unsupported("an edge of no length"))?;
+        let there = held
+            .at(body, position)
+            .ok_or(unsupported("a face with no normal"))?;
+        found.push(StagedCorner {
+            oblique: None,
+            primary: edge,
+            along,
+            centre: position + there.to_centre(radius),
+        });
     }
     Ok(found)
 }
