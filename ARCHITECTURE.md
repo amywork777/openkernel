@@ -1216,7 +1216,14 @@ cylinders and cones on one axis it is revolved, and the surface is a
 torus. Where three blended straight edges of one convexity meet, the ball
 comes to rest touching three faces, and a corner tool comes first: the
 corner out to the three planes through the ball's centre square to the
-edges, less the ball. The edge tools then stop at those planes.
+edges, less the ball. The edge tools then stop at those planes. At a
+corner that is far from square the ball's centre can lie behind the
+vertex as one of the edges goes, so that the plane across that edge
+passes the vertex by and cuts the other two edges instead. The corner
+tool is the same piece of space all the same, and is put together from
+it directly (`Corner::tool_past`): its corners are the points where three
+of the six planes meet within the other three, and each plane's face is
+the ring of the corners that lie in it.
 
 A convex tool is subtracted from the body and a concave one united with
 it, by the ordinary booleans. The tool's faces lie on the body's faces
@@ -1225,8 +1232,14 @@ boolean's handling of shared and touching surfaces is leant on, and its
 merging of faces that carry on from each other leaves no trace of the
 tool's ends. At an end where the other faces lean away from the edge the
 tool runs on past the vertex far enough to clear them, so the blend runs
-out through them. Two blends that meet at a vertex whose third edge stays
-sharp mitre along a quarter ellipse.
+out through them. Where the face at the end is curved and square to the
+edge at the vertex, as the wall of a notch is, how far is found by
+trying ends a step apart until points sampled over the tool's section,
+its two lines of rest among them, are all clear of the body; the tool
+then runs one step further, where they must be clear as well, since the
+samples are not the whole section and a tool a hair short of the wall
+would leave a step. Two blends that meet at a vertex whose third edge
+stays sharp mitre along a quarter ellipse.
 
 A ring edge of any other kind, such as the rim of a solid lofted through
 splines or the foot of a spline boss on a plate, is rounded where it is,
@@ -1307,6 +1320,9 @@ stands when the tool is applied, somewhere along the edge. The line is
 cut where a ray along it meets the body and one piece between cuts has
 only to be on it: a round runs on across the mouth of a hole or a
 notch, where the ball rests on nothing for a while, and is right there.
+The two pieces of such an edge are then one tool, unless another chosen
+edge ends at either side of the gap: its round is joined to the round
+that stops there, so each piece is rounded up to the gap by itself.
 A ball too large for a face rests on its surface out beyond the face
 all the way along; one that reaches past another round rests where that
 round has already been cut. Either is refused as `TooLarge`: two rounds

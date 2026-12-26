@@ -568,6 +568,9 @@ impl Corner {
     /// three planes through the ball's centre square to the edges, and
     /// by the ball.
     fn tool(&self, radius: f64) -> Result<Body, ModelError> {
+        if (0..3).any(|i| self.foot(i) <= 1e-9 * radius) {
+            return self.tool_past(radius);
+        }
         let centre = self.vertex + self.to_centre;
         // Points 0: the vertex; 1 to 3: where each edge's blend ends;
         // 4 to 6: where the ball touches each face.
@@ -612,6 +615,111 @@ impl Corner {
             sphere.into(),
             -middle,
             &[(4, Some(centre)), (5, Some(centre)), (6, Some(centre))],
+        )?;
+        sewing.solid.finish(&sewing.points)
+    }
+}
+
+impl Corner {
+    /// The corner outside the ball where the plane across an edge, through
+    /// the ball's centre, does not cross that edge: the centre is behind
+    /// the vertex as the edge goes, as it is where the edge is sharp and
+    /// the faces it lies in are wide open at the vertex. The edge's blend
+    /// then starts before the vertex and takes it, and the plane across
+    /// cuts the other two edges instead.
+    ///
+    /// The piece is still what the three faces and the three planes
+    /// across enclose, less the ball; only its corners are others. They
+    /// are found as the points where three of the six planes meet within
+    /// the other three, and each plane's part is the ring of the corners
+    /// that lie in it. The ball's centre is such a point, and no corner of
+    /// the tool: in a plane across, the ball's arc takes its place between
+    /// the two points where the ball touches the faces.
+    fn tool_past(&self, radius: f64) -> Result<Body, ModelError> {
+        let near = 1e-9 * radius;
+        let way_out = if self.convex { 1.0 } else { -1.0 };
+        // Each plane's way out of the piece and how far out it is, from
+        // the vertex: the faces, then the planes across the edges.
+        let mut planes = [(Vec3::ZERO, 0.0); 6];
+        for k in 0..3 {
+            planes[k] = (self.normals[k] * way_out, 0.0);
+            planes[3 + k] = (self.edges[k], self.foot(k));
+        }
+        // Points 0 to 2: where the ball touches each face.
+        let mut points: Vec<Vec3> = (0..3)
+            .map(|k| self.to_centre - self.normals[k] * self.to_centre.dot(self.normals[k]))
+            .collect();
+        for a in 0..6 {
+            for b in a + 1..6 {
+                for c in b + 1..6 {
+                    let rows = [planes[a].0, planes[b].0, planes[c].0];
+                    let Some(p) = solve(rows, [planes[a].1, planes[b].1, planes[c].1]) else {
+                        continue;
+                    };
+                    let within = planes.iter().all(|(n, d)| n.dot(p) - d <= near);
+                    let known = points.iter().any(|q| q.distance(p) <= near);
+                    if within && !known && p.distance(self.to_centre) > near {
+                        points.push(p);
+                    }
+                }
+            }
+        }
+        let centre = self.vertex + self.to_centre;
+        let mut sewing = Sewing::new(points.iter().map(|&p| self.vertex + p).collect());
+        let bad = ModelError::BadProfile("a corner's faces are parallel");
+        for (side, &(normal, out)) in planes.iter().enumerate() {
+            // The corners in this plane, in order round it. In a plane
+            // across, the ball's centre is a corner of what the planes
+            // enclose and so within the ring of the others.
+            let mut ring: Vec<usize> = (0..points.len())
+                .filter(|&i| (normal.dot(points[i]) - out).abs() <= near)
+                .collect();
+            if ring.len() < 3 {
+                return Err(ModelError::BadProfile("a corner has no room"));
+            }
+            let mut middle = ring.iter().fold(Vec3::ZERO, |sum, &i| sum + points[i]);
+            if side >= 3 {
+                middle += self.to_centre;
+            }
+            let middle = middle / (ring.len() + usize::from(side >= 3)) as f64;
+            let x_axis = normal.any_perpendicular().ok_or(bad)?;
+            let y_axis = normal.cross(x_axis);
+            let angle = |i: usize| {
+                let from = points[i] - middle;
+                from.dot(y_axis).atan2(from.dot(x_axis))
+            };
+            ring.sort_by(|&i, &j| angle(i).total_cmp(&angle(j)));
+            let count = ring.len();
+            let ring: Vec<(usize, Option<Point3>)> = (0..count)
+                .map(|at| {
+                    let (from, to) = (ring[at], ring[(at + 1) % count]);
+                    // Both on the ball: the arc between them.
+                    let arc = side >= 3 && from < 3 && to < 3;
+                    (from, arc.then_some(centre))
+                })
+                .collect();
+            let plane = if side < 3 {
+                let x_axis = self.edges[(side + 1) % 3];
+                Plane::new(self.vertex, self.normals[side], x_axis)?
+            } else {
+                Plane::new(centre, normal, x_axis)?
+            };
+            sewing.face(plane.into(), normal, &ring)?;
+        }
+        // The ball, as where no edge's plane passes the vertex by.
+        let middle = ((0..3).map(|k| points[k] - self.to_centre))
+            .fold(Vec3::ZERO, |sum, v| sum + v)
+            .normalized()
+            .ok_or(ModelError::BadProfile("a corner has no middle"))?;
+        let axis = (self.normals[0] - self.normals[1])
+            .normalized()
+            .ok_or(bad)?;
+        let axis = (axis - middle * axis.dot(middle)).normalized().ok_or(bad)?;
+        let sphere = Sphere::new(centre, radius, axis, -middle)?;
+        sewing.face(
+            sphere.into(),
+            -middle,
+            &[(0, Some(centre)), (1, Some(centre)), (2, Some(centre))],
         )?;
         sewing.solid.finish(&sewing.points)
     }
@@ -1873,9 +1981,11 @@ fn in_line(body: &Body, a: &Rolled, b: &Rolled) -> bool {
 /// to the next. A hole drilled across an edge cuts it in two, and where the
 /// hole is narrower than the blend the round on one side runs into the
 /// round on the other. That is so where a single wall is met at both ends
-/// of the gap, the line between is clear of the body, and no edge comes
-/// into the space the ball clears there, which would be the edge of
-/// something else that stands in the gap.
+/// of the gap, the line between is clear of the body, no edge comes into
+/// the space the ball clears there, which would be the edge of something
+/// else that stands in the gap, and no other chosen edge ends at either
+/// end of the gap: the round of one that does is joined to the round that
+/// stops there, as it is where nothing lies across the gap.
 fn bridges(
     body: &Body,
     rolled: &BTreeMap<EdgeId, Rolled>,
@@ -1915,6 +2025,14 @@ fn bridges(
             let Some(across) = (to - from).normalized() else {
                 continue;
             };
+            // Another chosen edge at either end of the gap has a round of
+            // its own to be joined to the one that stops there.
+            let joined = |own: &Rolled, vertex: VertexId| {
+                (body.edges_at(vertex).iter()).any(|e| *e != own.edge && rolled.contains_key(e))
+            };
+            if joined(a, v) || joined(b, w) {
+                continue;
+            }
             let (first, second) = (walls(a, v), walls(b, w));
             let one = first.len() == 1 && first == second;
             let faces_in = |face: &FaceId| {
@@ -2030,10 +2148,13 @@ fn run_on(
     };
     let to_centre = held.to_centre(radius);
     let touch = [0, 1].map(|k| held.touch(k, position, position + to_centre));
-    let section: Vec<Vec3> = (1..8)
+    // The end of the tool, sampled: from the edge out to the ball, the
+    // ball's arc itself and the two lines of rest among it. A wall that
+    // falls away from the edge is last cleared where the ball rests.
+    let section: Vec<Vec3> = (0..=8)
         .flat_map(|i| {
             let on = touch[0].lerp(touch[1], f64::from(i) / 8.0) - position;
-            [0.1, 0.5, 0.95].map(|share| {
+            [0.1, 0.5, 0.95, 1.0].map(|share| {
                 let ball = to_centre + (on - to_centre).normalized().unwrap_or(on) * radius;
                 ball * share
             })
@@ -2048,9 +2169,15 @@ fn run_on(
     if clear(0.0) {
         return Ok(0.0);
     }
+    // The samples are not all of the section, and each is taken a little
+    // beyond the end it is asked about. A tool that ended a hair short of
+    // the wall would leave a step there, so it runs one step past the
+    // first at which the samples are clear, where they must be clear too.
+    let step = 0.05 * radius;
     (1..=40)
-        .map(|k| 0.05 * f64::from(k) * radius)
-        .find(|&past| clear(past))
+        .map(|k| step * f64::from(k))
+        .find(|&past| clear(past) && clear(past + step))
+        .map(|past| past + step)
         .ok_or(BlendError::Unsupported(
             held.edge,
             "an edge that ends on a wall narrower than the blend",

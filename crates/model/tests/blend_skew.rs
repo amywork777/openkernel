@@ -261,3 +261,131 @@ fn three_rounds_at_a_corner_of_a_trapezoid_at_any_radius() {
         three_at_a_corner(&format!("radius {r}"), &outline, 12.843, r);
     }
 }
+
+/// The box on three edges `a` that leave one corner, each face a
+/// parallelogram.
+fn slanted_box(a: [Vec3; 3]) -> Body {
+    let normal = a[0].cross(a[1]).normalized().unwrap();
+    let sides = [a[0], a[0] + a[1], a[1], Vec3::ZERO].map(|to| ProfileSide::Line { to });
+    let profile = Profile::new(Vec3::ZERO, normal, &sides).unwrap();
+    extrude(&profile, a[2]).unwrap()
+}
+
+/// The volume and the area of a [`slanted_box`] with the three edges at
+/// the corner they leave rounded to radius `r`.
+///
+/// The ball rests on the three faces, its centre `r` inside each. The
+/// plane through the centre square to an edge is where that edge's round
+/// begins: `foot` along the edge from the corner, which is behind the
+/// corner where it comes out negative. Each round is a spandrel carried
+/// along its edge from there to the far face, which is parallel to the
+/// face across the corner from the edge and so cuts the spandrel on a
+/// slant: its volume is the spandrel's area by its length along the line
+/// of its centroid, and the area of the round is its arc by its mean
+/// length. What is left at the corner is what the three faces and the
+/// three planes across enclose less the ball's share of it: three
+/// pyramids from the ball's centre, each `r` high on a kite made of two
+/// right triangles, one to each edge of its face, less the ball over the
+/// spherical triangle between the three points where it rests. A foot
+/// behind the corner makes its triangles count against the rest, as they
+/// should: there the round has taken the corner and more.
+///
+/// A face at the corner loses its kite and a strip beside each of its two
+/// edges, as wide as the round reaches and cut at the far end along the
+/// face's own slant. The far face loses the spandrel as it is cut there.
+fn rounded_slanted_box(a: [Vec3; 3], r: f64) -> (f64, f64) {
+    let lengths = a.map(|v| v.norm());
+    let e = [0, 1, 2].map(|i| a[i] / lengths[i]);
+    // The way out of the material through the face across from each edge.
+    let n = [0, 1, 2].map(|k| {
+        let m = e[(k + 1) % 3].cross(e[(k + 2) % 3]).normalized().unwrap();
+        if m.dot(e[k]) > 0.0 {
+            -m
+        } else {
+            m
+        }
+    });
+    let det = n[0].dot(n[1].cross(n[2]));
+    let to_centre = (n[1].cross(n[2]) + n[2].cross(n[0]) + n[0].cross(n[1])) * (-r / det);
+    let solid_angle = 2.0
+        * (det.abs() / (1.0 + n[0].dot(n[1]) + n[1].dot(n[2]) + n[2].dot(n[0])))
+            .atan()
+            .rem_euclid(PI);
+    let mut taken = -r.powi(3) * solid_angle / 3.0;
+    let mut area = r * r * solid_angle;
+    for k in 0..3 {
+        area += 2.0 * a[(k + 1) % 3].cross(a[(k + 2) % 3]).norm();
+    }
+    for i in 0..3 {
+        let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+        let foot = e[i].dot(to_centre);
+        let turn = n[j].dot(n[k]).acos();
+        let inside = PI - turn;
+        let cot = 1.0 / (inside / 2.0).tan();
+        let (out, reach) = (r / (inside / 2.0).sin(), r * cot);
+        let (kite, sector) = (r * r * cot, r * r * turn / 2.0);
+        let spandrel = kite - sector;
+        // The centroids along the line that halves the edge's angle.
+        let of_kite = (out + reach * (inside / 2.0).cos()) / 3.0;
+        let of_sector = out - 4.0 * r * (turn / 2.0).sin() / (3.0 * turn);
+        let centroid = (kite * of_kite - sector * of_sector) / spandrel;
+        let halving = -(n[j] + n[k]).normalized().unwrap();
+        let slant = halving.dot(n[i]) / e[i].dot(n[i]);
+        let run = lengths[i] - foot;
+        taken += r * r * foot * cot / 3.0 + spandrel * (run - centroid * slant);
+        area -= spandrel / e[i].dot(n[i]).abs();
+        area += r * (turn * run - (turn * out - 2.0 * r * (turn / 2.0).sin()) * slant);
+        for other in [j, k] {
+            let cos = e[i].dot(e[other]);
+            let lean = cos / (1.0 - cos * cos).sqrt();
+            area -= r * foot * cot / 2.0 + reach * run + reach * reach * lean / 2.0;
+        }
+    }
+    (a[0].dot(a[1].cross(a[2])).abs() - taken, area)
+}
+
+/// Three rounds at a corner of a box none of whose corners is square,
+/// from sharp to nearly flat in plan and with the third edge upright,
+/// leaning, and leaning so far that the ball rests behind the corner: its
+/// centre is then on the far side of the plane across an edge at the
+/// corner, and the corner piece reaches back past the corner along that
+/// edge.
+#[test]
+fn three_rounds_at_a_corner_of_a_slanted_box() {
+    for plan in [
+        30.0, 45.0, 60.0, 90.0, 120.0, 135.0, 147.0, 155.0, 165.0_f64,
+    ] {
+        for rise in [
+            Vec3::new(0.0, 0.0, 9.0),
+            Vec3::new(2.0, 1.5, 9.0),
+            Vec3::new(9.0, 0.0, -5.0),
+            Vec3::new(9.62, 0.0, -2.74),
+        ] {
+            let name = format!("plan {plan}, rise {rise:?}");
+            let (sin, cos) = plan.to_radians().sin_cos();
+            let a = [
+                Vec3::new(8.0, 0.0, 0.0),
+                Vec3::new(8.0 * cos, 8.0 * sin, 0.0),
+                rise,
+            ];
+            let body = slanted_box(a);
+            let edges = a.map(|v| edge_at(&body, v.x / 2.0, v.y / 2.0, v.z / 2.0));
+            let r = 0.4;
+            let (volume, area) = rounded_slanted_box(a, r);
+            let done = blend_edges(&body, &edges, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert!(check(&done).is_empty(), "{name}");
+            assert_eq!(done.faces().count(), 10, "{name}");
+            let found = mass_properties(&done).unwrap();
+            assert!(
+                (found.volume - volume).abs() < 1e-9 * volume,
+                "{name}: volume {} for {volume}",
+                found.volume
+            );
+            assert!(
+                (found.area - area).abs() < 1e-9 * area,
+                "{name}: area {} for {area}",
+                found.area
+            );
+        }
+    }
+}
