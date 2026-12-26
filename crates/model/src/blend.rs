@@ -925,7 +925,8 @@ impl Sewing {
 /// the face between them, and the third edge there is not among the edges
 /// given, the concave edge is filled first. Its fill ends flat in the plane
 /// of the round's other face, and the round stops where its edge now ends,
-/// at the top of the fill, in a flat step square to the edge.
+/// at the top of the fill, in a flat step square to the edge. A fill that
+/// meets one made first, where another edge is left sharp, is made with it.
 ///
 /// Closed curved networks use fitted rolling strips and shared tangent-ball
 /// caps, including compatible vertices with four or more supports. Convex
@@ -1056,9 +1057,21 @@ fn blended(
         return result;
     }
     let usual = || {
-        let fills = fills_before_rounds(body, &chosen);
-        let mixed = mixed_corners(body, &chosen, radius, &fills)?;
-        if mixed.is_empty() && fills.is_empty() {
+        // The edges that go first for a reason of their own take with
+        // them the like edges they meet, and those the ones they meet.
+        let mut ahead = fills_before_rounds(body, &chosen);
+        let mixed = loop {
+            let mixed = mixed_corners(body, &chosen, radius, &ahead)?;
+            let first: BTreeSet<EdgeId> = (mixed.iter().map(|m| m.primary))
+                .chain(ahead.iter().copied())
+                .collect();
+            let more = met_alike(body, &chosen, &first);
+            if more.is_empty() {
+                break mixed;
+            }
+            ahead.extend(more);
+        };
+        if mixed.is_empty() && ahead.is_empty() {
             return match blend_once(body, edges, radius) {
                 Err(e @ BlendError::Boolean(_)) => {
                     rectangular::rounded(body, &chosen, radius).ok_or(e)
@@ -1066,7 +1079,7 @@ fn blended(
                 other => other,
             };
         }
-        staged(body, &chosen, &mixed, &fills, radius, radius)
+        staged(body, &chosen, &mixed, &ahead, radius, radius)
     };
     // Where every edge of a convex solid with flat faces is rounded, what
     // is left is every ball of the radius that fits inside it. Edge by
@@ -1156,14 +1169,14 @@ pub fn blend_vertex(
 }
 
 /// Blends in two passes: first the odd edge of each staged corner and the
-/// `fills` that go before the rounds they turn a corner with, then the
-/// rest as they are in the body the first pass leaves, with the arcs the
-/// staged corners left for them to go round.
+/// edges that go `ahead` with them, then the rest as they are in the body
+/// the first pass leaves, with the arcs the staged corners left for them
+/// to go round.
 fn staged(
     body: &Body,
     chosen: &BTreeSet<EdgeId>,
     corners: &[StagedCorner],
-    fills: &BTreeSet<EdgeId>,
+    ahead: &BTreeSet<EdgeId>,
     first_radius: f64,
     radius: f64,
 ) -> Result<Body, BlendError> {
@@ -1185,7 +1198,7 @@ fn staged(
         }
     }
     let primary: BTreeSet<EdgeId> = (corners.iter().map(|m| m.primary))
-        .chain(fills.iter().copied())
+        .chain(ahead.iter().copied())
         .collect();
     let first = blend_once(
         body,
@@ -1302,12 +1315,12 @@ struct StagedCorner {
 }
 
 /// The corners at which one edge is blended ahead of the other two, given
-/// the `fills` that are blended ahead for a reason of their own.
+/// the edges that are blended `ahead` for a reason of their own.
 fn mixed_corners(
     body: &Body,
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
-    fills: &BTreeSet<EdgeId>,
+    ahead: &BTreeSet<EdgeId>,
 ) -> Result<Vec<StagedCorner>, BlendError> {
     let mut found: Vec<StagedCorner> = Vec::new();
     let mut seen = BTreeSet::new();
@@ -1387,10 +1400,10 @@ fn mixed_corners(
             "an edge that is odd at one mixed corner and not at another",
         ));
     }
-    if let Some(&fill) = fills.iter().find(|fill| later.contains(fill)) {
+    if let Some(&edge) = ahead.iter().find(|edge| later.contains(edge)) {
         return Err(BlendError::Unsupported(
-            fill,
-            "a fill that goes before a round at one corner and after one at another",
+            edge,
+            "an edge that goes first at one corner and second at another",
         ));
     }
     // An edge that is odd at one end may come at the other to a corner
@@ -1402,7 +1415,7 @@ fn mixed_corners(
     // Two of the three cannot be: they would mitre, and the third would
     // have no arc to go round.
     let first: BTreeSet<EdgeId> = (found.iter().map(|m| m.primary))
-        .chain(fills.iter().copied())
+        .chain(ahead.iter().copied())
         .collect();
     for (vertex, around) in alike {
         let odd: Vec<EdgeId> = (around.iter().copied())
@@ -1486,6 +1499,38 @@ fn fills_before_rounds(body: &Body, chosen: &BTreeSet<EdgeId>) -> BTreeSet<EdgeI
         .flat_map(|(_, pair)| pair)
         .filter(|edge| !rolled[edge].convex)
         .collect()
+}
+
+/// The chosen edges that must go with those blended `first`: each meets one
+/// of them, alike, at a corner that is not all chosen.
+///
+/// Two fills, or two rounds, that meet where another edge is left sharp are
+/// joined there when they are rolled together. Rolled one after the other
+/// the second would be made on what the first left of its edge, and stop a
+/// radius short of the corner. A corner of three edges all chosen has an
+/// order of its own, given by [mixed_corners].
+fn met_alike(body: &Body, chosen: &BTreeSet<EdgeId>, first: &BTreeSet<EdgeId>) -> Vec<EdgeId> {
+    let convex = |edge: EdgeId| analyse(body, edge).ok().map(|held| held.convex);
+    let mut found = Vec::new();
+    for &edge in first {
+        let (Some(ends), Some(way)) = (body.edge(edge).ends, convex(edge)) else {
+            continue;
+        };
+        for vertex in ends {
+            let around = body.edges_at(vertex);
+            if around.len() == 3 && around.iter().all(|e| chosen.contains(e)) {
+                continue;
+            }
+            found.extend(
+                around.into_iter().filter(|&e| {
+                    chosen.contains(&e) && !first.contains(&e) && convex(e) == Some(way)
+                }),
+            );
+        }
+    }
+    found.sort();
+    found.dedup();
+    found
 }
 
 /// Each round and fill that turn a corner of the face between them, with

@@ -1384,7 +1384,8 @@ the fill: the fill is whole, the round is whole as far as it goes, and
 the corner under the step stays sharp beside the fill. This is a choice
 among shapes: Open CASCADE instead carries the round on over the fill in
 a patch, and its solid differs from this one by 0.12 to 0.13 of the
-radius cubed in volume. The round at the foot of a wall inside an L
+radius cubed in volume at the corner of a wall and by about 0.3 at the
+foot of a boss. The round at the foot of a wall inside an L
 with the fill up its inside edge, the fill at the foot of a boss with
 the rounds of its upright edges at corners from 45 to 120 degrees, and
 the rim of a pocket with the fills inside its corners, are each exact in
@@ -1392,6 +1393,22 @@ volume and area (`crates/model/tests/blend_mixed.rs`). A fill that would
 have to go first at one corner and second at another, as the even edge
 of a mixed corner of three, is refused, and so is a round that must go
 first for a mixed corner of its own.
+
+An edge that goes first takes with it the like edges it meets where
+another edge is left sharp (`met_alike`), and those the ones they meet:
+two fills, or two rounds, that meet at such a corner are joined there
+only when they are rolled together, in the mitre or the swing they make
+when nothing else is asked for. Made in the second pass, on what the
+first left of its edge, the other would stop a radius short of the
+corner in a flat end of its own. That was so of the odd edge of a mixed
+corner too: an upright fill in a pocket, made first for the two rims
+that meet at its top, left the fill of the floor beside it short of the
+corner, a valid solid 0.119 of the radius cubed from the one the two
+fills make alone. Found by taking each edge in turn out of random
+choices and holding what it adds, with Open CASCADE's solid for the
+same choice, against what it adds alone. A corner of three edges all
+chosen keeps the order `mixed_corners` gives it, and an edge that would
+have to go first at one corner and second at another is refused.
 
 A partial circular rim can run through a planar stop. For a concave
 rim the additive tool is first clipped to the stop planes, so the

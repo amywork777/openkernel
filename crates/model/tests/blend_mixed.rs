@@ -317,10 +317,7 @@ fn fills_go_before_the_rounds_at_both_ends_of_an_edge() {
             "{name}: area {found} for {area}"
         );
     }
-    // A pocket 4 x 3 and 1.5 deep in the top of a block 10 x 8 x 4.
-    let base = block(&Frame::at(Vec3::new(5.0, 4.0, 0.0)), 10.0, 8.0, 4.0).unwrap();
-    let cut = block(&Frame::at(Vec3::new(5.0, 3.5, 2.5)), 4.0, 3.0, 3.0).unwrap();
-    let body = subtract(&base, &cut).unwrap();
+    let body = pocket();
     let whole = mass_properties(&body).unwrap();
     let chosen = [
         edge_at(&body, 5.0, 2.0, 4.0),
@@ -338,6 +335,130 @@ fn fills_go_before_the_rounds_at_both_ends_of_an_edge() {
         // Each fill widens the top by its section and covers as much of
         // the pocket's floor; each step is a section more.
         let area = whole.area + 2.0 * strip * 1.5 + strip * (4.0 - 2.0 * r) + 2.0 * section;
+        let found = mass_properties(&done).unwrap().area;
+        assert!(
+            (found - area).abs() < 1e-9 * area,
+            "{name}: area {found} for {area}"
+        );
+    }
+}
+
+/// A pocket 4 x 3 and 1.5 deep in the top of a block 10 x 8 x 4.
+fn pocket() -> Body {
+    let base = block(&Frame::at(Vec3::new(5.0, 4.0, 0.0)), 10.0, 8.0, 4.0).unwrap();
+    let cut = block(&Frame::at(Vec3::new(5.0, 3.5, 2.5)), 4.0, 3.0, 3.0).unwrap();
+    subtract(&base, &cut).unwrap()
+}
+
+/// Two fills that meet where a third edge is left sharp are made together,
+/// though only one of them goes before a round.
+///
+/// In a pocket: an upright edge, the edge of the floor along one of its
+/// walls, and the rim along the other. The upright fill goes before the
+/// round of the rim, and the fill of the floor goes with it, so the two
+/// meet in the mitre they make when no round is asked for: what they share
+/// is `r^3 (5/3 - pi/2)`. Made after, the fill of the floor would stop a
+/// radius short of the corner.
+#[test]
+fn a_fill_goes_first_with_the_fill_it_meets() {
+    let body = pocket();
+    let whole = mass_properties(&body).unwrap();
+    let upright = edge_at(&body, 3.0, 2.0, 3.25);
+    let floor = edge_at(&body, 5.0, 2.0, 2.5);
+    let rim = edge_at(&body, 3.0, 3.5, 4.0);
+    let other_rim = edge_at(&body, 5.0, 2.0, 4.0);
+    for r in [0.3, 0.7] {
+        let (section, _) = spandrel(r);
+        let strip = PI * r / 2.0 - 2.0 * r;
+        let shared = r * r * r * (5.0 / 3.0 - PI / 2.0);
+        let fills = whole.volume + section * 5.5 - shared;
+        let fills_area = whole.area + strip * 5.5 + r * r * (3.0 - PI);
+
+        let name = format!("two fills, radius {r}");
+        let two =
+            blend_edges(&body, &[upright, floor], r).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(two.faces().count(), 13, "{name}");
+        assert_valid(&name, &two, fills);
+        let found = mass_properties(&two).unwrap().area;
+        assert!(
+            (found - fills_area).abs() < 1e-9 * fills_area,
+            "{name}: area {found} for {fills_area}"
+        );
+
+        // The round of the rim stops in a step at the upright fill and
+        // runs out at its other end in the plane of the wall there.
+        let name = format!("two fills and a round, radius {r}");
+        let done =
+            blend_edges(&body, &[upright, floor, rim], r).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(done.faces().count(), 15, "{name}");
+        assert_valid(&name, &done, fills - section * (3.0 - r));
+        let area = fills_area + strip * (3.0 - r) + 2.0 * section;
+        let found = mass_properties(&done).unwrap().area;
+        assert!(
+            (found - area).abs() < 1e-9 * area,
+            "{name}: area {found} for {area}"
+        );
+
+        // At a corner whose three edges are all chosen the upright fill is
+        // the odd edge and goes first. The fill of the floor adds what it
+        // adds to the upright fill alone.
+        let name = format!("two fills and both rims, radius {r}");
+        let without = blend_edges(&body, &[upright, rim, other_rim], r)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let with = blend_edges(&body, &[upright, floor, rim, other_rim], r)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let alone = blend_edges(&body, &[upright], r).unwrap();
+        let [without, with, alone, two] =
+            [&without, &with, &alone, &two].map(|b| mass_properties(b).unwrap());
+        assert_eq!(
+            check(&blend_edges(&body, &[upright, floor, rim, other_rim], r).unwrap()),
+            []
+        );
+        assert!(
+            ((with.volume - without.volume) - (two.volume - alone.volume)).abs()
+                < 1e-9 * whole.volume,
+            "{name}: volume {} more, not {}",
+            with.volume - without.volume,
+            two.volume - alone.volume
+        );
+        assert!(
+            ((with.area - without.area) - (two.area - alone.area)).abs() < 1e-9 * whole.area,
+            "{name}: area {} more, not {}",
+            with.area - without.area,
+            two.area - alone.area
+        );
+    }
+}
+
+/// The fills at the feet of two walls of a boss swing round the corner
+/// between them, a quarter turn of their section about the upright edge
+/// there, and are made together though only one of them goes before a
+/// round: that of the upright edge at its other end.
+#[test]
+fn fills_that_swing_round_a_corner_go_first_together() {
+    let body = boss_on_a_block(PI / 2.0);
+    let whole = mass_properties(&body).unwrap();
+    let chosen = [
+        edge_at(&body, 5.0, 2.0, 2.0),
+        edge_at(&body, 3.0, 3.5, 2.0),
+        edge_at(&body, 7.0, 2.0, 3.5),
+    ];
+    for r in [0.3, 0.7] {
+        let name = format!("radius {r}");
+        let done = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(done.faces().count(), 16, "{name}");
+        let (section, _) = spandrel(r);
+        let strip = PI * r / 2.0 - 2.0 * r;
+        // The section turned a quarter about the edge: its first moment
+        // about the edge is r^3 (5/6 - pi/4), and its arc's is
+        // r^2 (pi/2 - 1); it covers a quarter disc of the block.
+        let swing = PI / 2.0 * r * r * r * (5.0 / 6.0 - PI / 4.0);
+        let volume = whole.volume + section * 7.0 + swing - section * (3.0 - r);
+        assert_valid(&name, &done, volume);
+        let area = whole.area + strip * 7.0 + PI / 2.0 * r * r * (PI / 2.0 - 1.0)
+            - PI * r * r / 4.0
+            + 2.0 * section
+            + strip * (3.0 - r);
         let found = mass_properties(&done).unwrap().area;
         assert!(
             (found - area).abs() < 1e-9 * area,
