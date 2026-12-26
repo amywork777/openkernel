@@ -1593,6 +1593,18 @@ on sharp ends in a step. Before this the tool of a concave rim came out
 through any floor thinner than two radii and added to the body there,
 with no error.
 
+An open run may end at a vertex where three rounds meet in a ball, and
+if its last edge is straight it stops there as a lone straight edge
+does: its last section is taken in the plane through the ball's centre
+square to the edge, and the corner tool has the rest. That is what
+rounds every edge of a prism whose outline turns in as well as out, an
+L, a T or a channel. At each corner that turns in the upright edge is
+filled first, and the two edges of the top beside it then make one run
+with the arc round the fill between them, whose far ends are corners
+that turn out (`crates/model/tests/blend_prism.rs`, against the volume
+worked out by hand). Such a run was refused before. One that comes to
+a ball along an arc still is.
+
 Where every edge of a convex solid with flat faces is rounded, what is
 left is every ball of the radius that fits inside the solid: the solid
 shrunk by the radius and grown again

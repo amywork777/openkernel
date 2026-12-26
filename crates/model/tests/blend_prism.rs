@@ -1,0 +1,196 @@
+//! Every edge of an upright prism rounded, where its outline turns in as
+//! well as out.
+//!
+//! At a corner of the outline that turns in, the upright edge is concave
+//! and the two edges of the top that meet it are convex. The upright edge
+//! is filled first, and the round of the top then runs along one edge,
+//! round the fill on a torus and along the other: one run of three. At
+//! its far ends it comes to corners of the outline that turn out, where
+//! three rounds meet in a ball, and stops there as a lone edge does.
+
+use openkernel_math::{Point3, Vec3};
+use openkernel_model::{
+    blend_edges, extrude, mass_properties, tessellate, FacetOptions, Profile, ProfileSide,
+};
+use openkernel_topo::{check, compare, Body};
+use std::f64::consts::PI;
+
+/// The prism on an outline given anticlockwise, `height` tall.
+fn prism(outline: &[(f64, f64)], height: f64) -> Body {
+    let p = |&(x, y): &(f64, f64)| Point3::new(x, y, 0.0);
+    let sides: Vec<_> = (outline[1..].iter())
+        .chain([&outline[0]])
+        .map(|corner| ProfileSide::Line { to: p(corner) })
+        .collect();
+    let profile = Profile::new(p(&outline[0]), Vec3::Z, &sides).unwrap();
+    extrude(&profile, Vec3::Z * height).unwrap()
+}
+
+/// The area and perimeter of an outline, and how many of its corners turn
+/// out and how many in.
+fn measure(outline: &[(f64, f64)]) -> (f64, f64, usize, usize) {
+    let count = outline.len();
+    let (mut area, mut around, mut out, mut inward) = (0.0, 0.0, 0, 0);
+    for i in 0..count {
+        let (a, b, c) = (
+            outline[i],
+            outline[(i + 1) % count],
+            outline[(i + 2) % count],
+        );
+        area += 0.5 * (a.0 * b.1 - b.0 * a.1);
+        around += (b.0 - a.0).hypot(b.1 - a.1);
+        let turn = (b.0 - a.0) * (c.1 - b.1) - (b.1 - a.1) * (c.0 - b.0);
+        if turn > 0.0 {
+            out += 1;
+        } else {
+            inward += 1;
+        }
+    }
+    (area, around, out, inward)
+}
+
+/// The volume of a prism with square corners, every edge rounded.
+///
+/// With `q = 1 - π/4`, a round takes `q r²` from each unit of a convex
+/// edge and a fill adds as much to a concave one. Every level edge is
+/// plain for its length less `r` at each end, where it gives way to a
+/// ball or sets off round a fill; every upright convex edge for the
+/// height less `2 r`. Each ball takes `(1 - π/6) r³`. The fill runs the
+/// whole height, and round it at top and bottom the round's section, whose
+/// centroid is `r + (5/6 - π/4) r / q` from the fill's axis, turns
+/// through a right angle: `(π/2)(11/6 - π/2) r³`.
+fn rounded(outline: &[(f64, f64)], height: f64, r: f64) -> f64 {
+    let (area, around, out, inward) = measure(outline);
+    let (out, inward) = (out as f64, inward as f64);
+    let q = 1.0 - PI / 4.0;
+    let level = 2.0 * (around - 2.0 * r * (out + inward));
+    area * height
+        - q * r * r * (level + out * (height - 2.0 * r))
+        - 2.0 * out * (1.0 - PI / 6.0) * r.powi(3)
+        + inward * q * r * r * height
+        - inward * PI * (11.0 / 6.0 - PI / 2.0) * r.powi(3)
+}
+
+const ELL: &[(f64, f64)] = &[
+    (0.0, 0.0),
+    (4.0, 0.0),
+    (4.0, 2.0),
+    (2.0, 2.0),
+    (2.0, 4.0),
+    (0.0, 4.0),
+];
+const TEE: &[(f64, f64)] = &[
+    (0.0, 0.0),
+    (7.0, 0.0),
+    (7.0, 2.0),
+    (4.5, 2.0),
+    (4.5, 6.0),
+    (2.5, 6.0),
+    (2.5, 2.0),
+    (0.0, 2.0),
+];
+const YOU: &[(f64, f64)] = &[
+    (0.0, 0.0),
+    (7.0, 0.0),
+    (7.0, 5.0),
+    (5.0, 5.0),
+    (5.0, 2.0),
+    (2.0, 2.0),
+    (2.0, 5.0),
+    (0.0, 5.0),
+];
+const ZED: &[(f64, f64)] = &[
+    (0.0, 0.0),
+    (4.0, 0.0),
+    (4.0, 3.0),
+    (7.0, 3.0),
+    (7.0, 5.0),
+    (2.0, 5.0),
+    (2.0, 2.0),
+    (0.0, 2.0),
+];
+const CROSS: &[(f64, f64)] = &[
+    (2.0, 0.0),
+    (4.0, 0.0),
+    (4.0, 2.0),
+    (6.0, 2.0),
+    (6.0, 4.0),
+    (4.0, 4.0),
+    (4.0, 6.0),
+    (2.0, 6.0),
+    (2.0, 4.0),
+    (0.0, 4.0),
+    (0.0, 2.0),
+    (2.0, 2.0),
+];
+const STAIR: &[(f64, f64)] = &[
+    (0.0, 0.0),
+    (6.0, 0.0),
+    (6.0, 2.0),
+    (4.0, 2.0),
+    (4.0, 4.0),
+    (2.0, 4.0),
+    (2.0, 6.0),
+    (0.0, 6.0),
+];
+
+fn every_edge(outline: &[(f64, f64)], height: f64, radii: &[f64]) {
+    let body = prism(outline, height);
+    assert_eq!(check(&body), []);
+    let (_, _, out, inward) = measure(outline);
+    let saved = body.clone();
+    for &r in radii {
+        let all: Vec<_> = body.edges().collect();
+        let round = blend_edges(&body, &all, r).unwrap_or_else(|e| panic!("radius {r}: {e:?}"));
+        compare(&body, &saved).unwrap();
+        assert_eq!(check(&round), []);
+        assert_eq!(
+            round.regions().filter(|&x| round.region(x).solid).count(),
+            1
+        );
+        // The outline's sides, top and bottom; a round or a fill for each
+        // edge; a ball at each end of an upright convex edge, and a part
+        // of a torus at each end of a concave one.
+        let sides = out + inward;
+        assert_eq!(round.faces().count(), sides + 2 + 3 * sides + 2 * sides);
+        let expected = rounded(outline, height, r);
+        let volume = mass_properties(&round).unwrap().volume;
+        assert!(
+            (volume - expected).abs() < 1e-9 * expected,
+            "radius {r}: {volume} for {expected}"
+        );
+        assert!(tessellate(&round, &FacetOptions::new(r * 0.05, 0.1))
+            .unwrap()
+            .is_closed());
+    }
+}
+
+#[test]
+fn every_edge_of_an_ell() {
+    every_edge(ELL, 3.0, &[0.2, 0.5, 0.9]);
+}
+
+#[test]
+fn every_edge_of_a_tee() {
+    every_edge(TEE, 3.0, &[0.2, 0.5, 0.9]);
+}
+
+#[test]
+fn every_edge_of_a_channel() {
+    every_edge(YOU, 2.5, &[0.2, 0.5, 0.9]);
+}
+
+#[test]
+fn every_edge_of_a_zed() {
+    every_edge(ZED, 3.0, &[0.2, 0.5, 0.9]);
+}
+
+#[test]
+fn every_edge_of_a_cross() {
+    every_edge(CROSS, 3.0, &[0.2, 0.5, 0.9]);
+}
+
+#[test]
+fn every_edge_of_a_stair() {
+    every_edge(STAIR, 4.0, &[0.2, 0.5, 0.9]);
+}

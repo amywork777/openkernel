@@ -2099,7 +2099,7 @@ fn chain_tool(
     chain: &Chain,
     radius: f64,
 ) -> Result<(Body, Vec<Surface>), BlendError> {
-    let spans: Vec<Span> = (chain.links.iter())
+    let mut spans: Vec<Span> = (chain.links.iter())
         .map(|&(edge, from, to)| Span {
             edge,
             points: [from, to].map(|vertex| body.position(vertex)),
@@ -2107,6 +2107,34 @@ fn chain_tool(
             forwards: ends_of(&rolled[&edge]).map_or(true, |ends| ends[0] == from),
         })
         .collect();
+    // A chain that comes straight to a corner where three blends meet in
+    // a ball stops where a lone edge does: in the plane through the
+    // ball's centre square to the edge, and the corner has the rest.
+    if !chain.closed {
+        let last = spans.len() - 1;
+        for (index, end) in [(0, 0), (last, 1)] {
+            let (edge, from, to) = chain.links[index];
+            let vertex = if end == 0 { from } else { to };
+            let Some(corner) = corners.get(&vertex) else {
+                continue;
+            };
+            if !matches!(rolled[&edge].shape, Shape::Straight { .. }) {
+                continue;
+            }
+            let [here, there] = [spans[index].points[end], spans[index].points[1 - end]];
+            let length = here.distance(there);
+            let Some(inward) = (there - here).normalized() else {
+                continue;
+            };
+            let short = corner.to_centre.dot(inward);
+            if short >= length * (1.0 - 1e-9) {
+                return Err(BlendError::TooLarge(edge));
+            }
+            if short > 0.0 {
+                spans[index].points[end] = here + inward * short;
+            }
+        }
+    }
     run_tool(body, rolled, corners, chain, &spans)
 }
 
@@ -2272,6 +2300,11 @@ fn run_tool(
             } else {
                 sections[j].ahead
             };
+            // An end that stops short at a corner's ball has no need to.
+            let short = sections[j].point.distance(body.position(vertex)) > 1e-9 * radius;
+            if corners.contains_key(&vertex) && short {
+                continue;
+            }
             if corners.contains_key(&vertex)
                 || run_on(body, &rolled[&link.0], vertex, leaving, radius)? != 0.0
             {
