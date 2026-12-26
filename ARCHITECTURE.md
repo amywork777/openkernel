@@ -1288,6 +1288,38 @@ of a groove's knife edges larger than the groove would each rest on the
 half the other takes, and a tool made regardless cuts a shape that is
 no round between the two faces.
 
+That is asked of each tool as it is applied, and passes where another
+round has cut only part of the line. So it is asked once more of the
+whole blend, when every tool has been applied: wherever a rest line lay
+on the body as it was given, along as much of the edge as the tool was
+made for, it must lie on the body still. A mouth the body had beforehand
+is no part of that, and where a neighbour at a corner takes the end of
+the line, a ball or a mitre, the tool has been made short of it and its
+own boundary says so. What is left is a rest that another tool of the
+same blend has cut away or covered, and the blend is refused as
+`TooLarge`: the round of a pocket's rim and the round of the block's
+edge beside it, on a land narrower than the two reach, each cut where
+the other rests along part of the land, and came back crossing in a
+crease, valid and no round of either edge
+(`crates/model/tests/blend_prism.rs`). Only straight edges with tools of
+their own are asked; the straight edges of a run are not yet.
+
+A fill and a round that meet at a vertex and turn a corner of the face
+between them are refused as `Unsupported` before any tool is made
+(`unlike_at_a_corner`). Each lies where the other would rest, the fill
+on what the round takes of the face and the round under the fill, and
+no third blend joins them as at a mixed corner of three. Rolled each on
+its own they left the fill standing out over the round's cut with its
+underside bare, and where the union met that underside along a line
+the fill only touches, the body came back with the underside and the
+face under it both whole, one on the other: valid by the kernel's check
+and by Open CASCADE's, with the right volume and too much area. Found
+by rounding random choices of the edges of random prisms and reading
+each result for two planar faces lying on each other back to back
+(`crates/model/tests/blend_mixed.rs` holds the refusal). Two such edges
+whose face turns the other way between them, more than half a turn, do
+not overlap and are left to end as they do alone.
+
 A partial circular rim can run through a planar stop. For a concave
 rim the additive tool is first clipped to the stop planes, so the
 extended tool cannot add material beyond the flats. Extended chains

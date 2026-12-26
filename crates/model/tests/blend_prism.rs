@@ -15,8 +15,8 @@
 
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, extrude, mass_properties, subtract, tessellate, unite, FacetOptions,
-    Profile, ProfileSide,
+    blend_edges, block, extrude, mass_properties, subtract, tessellate, unite, BlendError,
+    FacetOptions, Profile, ProfileSide,
 };
 use openkernel_topo::{check, compare, Body};
 use std::f64::consts::PI;
@@ -289,5 +289,56 @@ fn every_edge_of_a_pocket() {
             + 4.0 * (1.0 - PI / 6.0) * r.powi(3)
             - 4.0 * about() * r.powi(3);
         whole(&body, r, 26 + 25, expected);
+    }
+}
+
+/// The pocket moved to leave a land 1 wide between its rim and one side
+/// of the block, and the boss moved as near one side of the plate. Two
+/// rounds of 0.45 leave a tenth of the land between them and the volume
+/// is what it was. Two of 0.6 reach into each other across it: each would
+/// rest where the other has cut, and under the boss the fill of the foot
+/// would stand on what the plate's round takes. Before this was asked of
+/// the whole blend the pocket came back with its two rounds crossing in a
+/// crease along the land, valid and no round of either edge.
+#[test]
+fn rounds_that_reach_into_each_other_across_a_land_are_refused() {
+    let at = |x: f64, y: f64, z: f64| Frame::at(Point3::new(x, y, z));
+    let q = 1.0 - PI / 4.0;
+    let pocket = subtract(
+        &block(&at(0.0, 0.0, 0.0), 10.0, 8.0, 6.0).unwrap(),
+        &block(&at(-1.0, -1.0, 3.0), 5.0, 4.0, 4.0).unwrap(),
+    )
+    .unwrap();
+    let plate = block(&at(0.0, 0.0, 0.0), 10.0, 8.0, 2.0).unwrap();
+    let boss = unite(&plate, &block(&at(1.0, 1.5, 1.0), 4.0, 3.0, 4.0).unwrap()).unwrap();
+    let r = 0.45;
+    let turned = 4.0 * q * r * r * (3.0 - r) + 4.0 * (1.0 - PI / 6.0) * r.powi(3)
+        - 4.0 * about() * r.powi(3);
+    whole(
+        &pocket,
+        r,
+        26 + 25,
+        420.0 - off_a_block([10.0, 8.0, 6.0], r) + turned,
+    );
+    whole(
+        &boss,
+        r,
+        26 + 25,
+        196.0 - off_a_block([10.0, 8.0, 2.0], r) - turned,
+    );
+    // The fill under the boss tangles the union before the question is
+    // put; either way no body comes back.
+    for (body, tangled) in [(&pocket, false), (&boss, true)] {
+        let all: Vec<_> = body.edges().collect();
+        let refused = blend_edges(body, &all, 0.6);
+        assert!(
+            match refused {
+                Err(BlendError::TooLarge(_)) => true,
+                Err(BlendError::Boolean(_)) => tangled,
+                _ => false,
+            },
+            "{:?}",
+            refused.map(|b| b.faces().count())
+        );
     }
 }

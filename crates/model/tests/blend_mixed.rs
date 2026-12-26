@@ -3,8 +3,8 @@
 
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, extrude, mass_properties, tessellate, unite, FacetOptions, Profile,
-    ProfileSide,
+    blend_edges, block, extrude, mass_properties, tessellate, unite, BlendError, FacetOptions,
+    Profile, ProfileSide,
 };
 use openkernel_topo::{check, Body, EdgeId};
 use std::f64::consts::PI;
@@ -152,5 +152,37 @@ fn reentrant_primary_accepts_larger_and_smaller_rim_radii() {
             &rounded,
             36. + 3. * fill - area * path,
         );
+    }
+}
+
+/// The upright edge inside the L is concave and the foot of either wall
+/// beside it is convex, and the two turn a corner of that wall. A fill
+/// rolled up the one and a round along the other, each as if alone, leave
+/// the fill standing out over what the round has cut, with its underside
+/// bare on the wall's plane, so the two are refused together, at the foot
+/// and at the top, while each is rounded alone.
+#[test]
+fn a_fill_and_a_round_that_turn_a_corner_of_a_wall_are_refused() {
+    let body = ell();
+    for z in [0.0, 3.0] {
+        let inside = Point3::new(2.0, 2.0, z);
+        let upright: Vec<EdgeId> = edges_at(&body, inside, Some((0, 2.0)))
+            .into_iter()
+            .filter(|e| edges_at(&body, inside, Some((1, 2.0))).contains(e))
+            .collect();
+        assert_eq!(upright.len(), 1);
+        for level in edges_at(&body, inside, Some((2, z))) {
+            for r in [0.25, 0.6] {
+                assert!(blend_edges(&body, &upright, r).is_ok());
+                assert!(blend_edges(&body, &[level], r).is_ok());
+                match blend_edges(&body, &[upright[0], level], r) {
+                    Err(BlendError::Unsupported(_, what)) => assert_eq!(
+                        what,
+                        "a round and a fill that turn a corner of the face between them"
+                    ),
+                    other => panic!("{:?}", other.map(|b| b.faces().count())),
+                }
+            }
+        }
     }
 }

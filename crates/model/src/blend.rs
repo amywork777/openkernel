@@ -1302,6 +1302,80 @@ fn mixed_corners(
 }
 
 /// Blends edges whose corners are each all convex or all concave.
+/// Refuses a round and a fill that turn a corner of the face between them.
+///
+/// Each lies where the other would rest: the fill on what the round takes
+/// of the face, and the round under the fill. Rolled each on its own they
+/// leave the fill standing out over the round's cut, its underside bare,
+/// which is no blend of either edge. An end given a stop by the caller is
+/// the caller's to join up.
+fn unlike_at_a_corner(
+    body: &Body,
+    rolled: &BTreeMap<EdgeId, Rolled>,
+    stops: &Stops,
+) -> Result<(), BlendError> {
+    // The way an edge leaves one of its ends, and the ways from it into
+    // its two faces there.
+    let leaving = |held: &Rolled, vertex: VertexId| -> Option<(Vec3, [Vec3; 2])> {
+        let position = body.position(vertex);
+        let along = match held.shape {
+            Shape::Straight { ends } => {
+                let far = if ends[0] == vertex { ends[1] } else { ends[0] };
+                (body.position(far) - position).normalized()?
+            }
+            Shape::Arc {
+                centre, axis, ends, ..
+            } => {
+                let round = axis.cross(position - centre).normalized()?;
+                if ends[0] == vertex {
+                    round
+                } else {
+                    -round
+                }
+            }
+            Shape::Round { .. } => return None,
+        };
+        Some((along, held.at(body, position)?.across_faces()?))
+    };
+    let mut meeting: BTreeMap<VertexId, Vec<&Rolled>> = BTreeMap::new();
+    for held in rolled.values() {
+        let (Shape::Straight { ends } | Shape::Arc { ends, .. }) = held.shape else {
+            continue;
+        };
+        for vertex in ends {
+            meeting.entry(vertex).or_default().push(held);
+        }
+    }
+    for (vertex, edges) in meeting {
+        for (n, a) in edges.iter().enumerate() {
+            for b in &edges[n + 1..] {
+                let stopped = |h: &Rolled| stops.contains_key(&(h.edge, vertex));
+                if a.convex == b.convex || a.edge == b.edge || stopped(a) || stopped(b) {
+                    continue;
+                }
+                let Some(i) = a.faces.iter().position(|f| b.faces.contains(f)) else {
+                    continue;
+                };
+                let Some(j) = b.faces.iter().position(|&f| f == a.faces[i]) else {
+                    continue;
+                };
+                let (Some((along_a, into_a)), Some((along_b, into_b))) =
+                    (leaving(a, vertex), leaving(b, vertex))
+                else {
+                    continue;
+                };
+                if into_a[i].dot(along_b) > FLAT || into_b[j].dot(along_a) > FLAT {
+                    return Err(BlendError::Unsupported(
+                        a.edge,
+                        "a round and a fill that turn a corner of the face between them",
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
     blend_once_ending(body, edges, radius, &Stops::new())
 }
@@ -1345,6 +1419,8 @@ fn blend_once_ending(
             Err(e) => return Err(e),
         }
     }
+
+    unlike_at_a_corner(body, &rolled, stops)?;
 
     // Strips too narrow for the ball, between two edges it is rolled
     // along, are swallowed: one tool takes both edges and the strip.
@@ -1463,6 +1539,8 @@ fn blend_once_ending(
     // The two lines along which the ball of each straight edge's tool
     // rests on the faces, by the tool's place among the tools.
     let mut rests: BTreeMap<usize, (EdgeId, [[Point3; 2]; 2])> = BTreeMap::new();
+    // The two ends of each such edge.
+    let mut rest_ends: BTreeMap<usize, [Point3; 2]> = BTreeMap::new();
     for held in rolled.values().filter(|h| !chained.contains(&h.edge)) {
         let tool = match held.shape {
             Shape::Round { centre, axis } => {
@@ -1497,6 +1575,7 @@ fn blend_once_ending(
                 let ball = held.to_centre(radius);
                 let lines = [0, 1].map(|k| [start, end].map(|p| held.touch(k, p, p + ball)));
                 rests.insert(tools.len(), (held.edge, lines));
+                rest_ends.insert(tools.len(), [start, end]);
                 let length = start.distance(end);
                 let along = (end - start) / length;
                 // How far the tool starts and stops short of each end
@@ -1639,6 +1718,86 @@ fn blend_once_ending(
         return Err(BlendError::Boolean(BooleanError::Unsupported(
             "a blend that would not leave a solid",
         )));
+    }
+    // Where the ball of a straight edge rested on the body as it was
+    // given, along as much of the edge as its tool was made for, it rests
+    // there still when every tool has been applied. A rest that another
+    // tool of the same blend has cut away or covered was no rest for the
+    // two together: two rounds reach into each other across the face
+    // between them, or a fill stands on what a round takes, and what each
+    // leaves of the other is no round between its two faces. A mouth that
+    // the body had beforehand is not such a cut. Nor is what a neighbour
+    // takes, a tool that holds an end of the edge: the two were made to
+    // meet there, and where walls lean differently one runs on into the
+    // other's place.
+    if let (false, Ok(before), Ok(after)) =
+        (rests.is_empty(), Probe::new(body), Probe::new(&result))
+    {
+        let on = |probe: &Probe<'_>, place| matches!(probe.contains(place), Ok(Enclosure::On(_)));
+        let off = |probe: &Probe<'_>, place| {
+            matches!(
+                probe.contains(place),
+                Ok(Enclosure::Inside | Enclosure::Outside)
+            )
+        };
+        // In a tool or on it.
+        let holds = |probe: &Probe<'_>, place| {
+            matches!(
+                probe.contains(place),
+                Ok(Enclosure::Inside | Enclosure::On(_))
+            )
+        };
+        for (n, (edge, lines)) in &rests {
+            let mut own: Option<Probe<'_>> = None;
+            let mut neighbours: Option<Vec<Probe<'_>>> = None;
+            for &[from, to] in lines {
+                let length = from.distance(to);
+                let mut cuts = vec![0.0, length];
+                for probe in [&before, &after] {
+                    if let Ok(hits) = probe.ray(from, to - from) {
+                        cuts.extend(hits.iter().map(|hit| hit.distance));
+                    }
+                }
+                let lost = |cuts: &[f64]| -> Vec<Point3> {
+                    let mut cuts: Vec<f64> =
+                        cuts.iter().copied().filter(|&d| d <= length).collect();
+                    cuts.sort_by(f64::total_cmp);
+                    (cuts.windows(2))
+                        .filter(|pair| pair[1] - pair[0] > 16.0 * body.res_linear())
+                        .map(|pair| from.lerp(to, 0.5 * (pair[0] + pair[1]) / length))
+                        .filter(|&middle| on(&before, middle) && off(&after, middle))
+                        .collect()
+                };
+                if lost(&cuts).is_empty() {
+                    continue;
+                }
+                if own.is_none() {
+                    own = Probe::new(&tools[*n].1).ok();
+                }
+                let Some(own) = &own else {
+                    break;
+                };
+                if let Ok(hits) = own.ray(from, to - from) {
+                    cuts.extend(hits.iter().map(|hit| hit.distance));
+                }
+                for middle in lost(&cuts) {
+                    if !on(own, middle) {
+                        continue;
+                    }
+                    // The tools that hold an end of this edge.
+                    let beside = neighbours.get_or_insert_with(|| {
+                        (tools.iter().enumerate())
+                            .filter(|(m, _)| m != n)
+                            .filter_map(|(_, (_, tool))| Probe::new(tool).ok())
+                            .filter(|probe| rest_ends[n].iter().any(|&end| holds(probe, end)))
+                            .collect()
+                    });
+                    if !beside.iter().any(|probe| holds(probe, middle)) {
+                        return Err(BlendError::TooLarge(*edge));
+                    }
+                }
+            }
+        }
     }
     swing::join(&mut result, &swings, radius)?;
     Ok(result)
