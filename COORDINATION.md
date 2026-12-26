@@ -6947,3 +6947,115 @@ angle. Not examined further.
 Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-4c8e65f4/ (scripts,
 logs, batch-logs), ~/openkernel-receipts/fillet-demo-20261224/candidate-a4e3fde6/ and
 differential/.
+
+## Fillets: a run that ends in a swing, two rounds at a corner that is not square, gates passed, 2026-12-26 (eighth entry)
+
+Fable. e1eb4b2a on base f0c35ebc (origin/main, unchanged at the fetch made
+before the push), two commits: 88142ea2, e1eb4b2a. Every publication gate
+passed on e1eb4b2a, as recorded below. They are pushed together with this
+entry's commit, which changes only this file.
+
+These are the two refusals the seventh entry left on plain prisms, other than
+the fill and round at a corner. Both general, no tolerance or guard relaxed.
+
+- A run of rounds sewn into one tool may end where it swings about a sharp
+  edge (88142ea2, crates/model/src/blend.rs and blend/swing.rs). It was
+  refused by name. It now stops as short of the vertex as a lone edge does,
+  flat, and the two rounds are joined there by the part of a torus the ball
+  sweeps, as two lone edges already were. Test: the slot of a U with the top
+  edges of its walls and its end and one upright inside edge, which is the
+  fill, a run round it, and a swing at the other inside corner; 16 faces,
+  volume and area worked out by hand, at two radii, to one part in a billion
+  (crates/model/tests/blend_prism.rs).
+- An edge of one body that touches the surface of a face of the other without
+  crossing it is cut where it comes nearest the surface (e1eb4b2a,
+  crates/model/src/boolean/arrange.rs). The touch is a double root along the
+  edge, which rounding leaves open by its own square root, about 2e-8 and
+  1e-7 in the two cases read; the other edge that comes to the same place crosses
+  squarely and is exact; the two points were further apart than one vertex
+  may be, two pieces of one curve left the place side by side, and the cut was
+  refused (edges that leave a vertex along the same curve). A vertex found at
+  a touch was already taken for it. Where there is none, the place is now
+  where the distance from the surface stops changing along the edge, a single
+  root: only for an edge that stands clear of the surface a short way off to
+  either side (1e-4 of the scale of its place), on one side of it, and is on it to rounding at
+  the nearest point. An edge that lies in the surface, goes through it twice
+  or keeps off it is left as it was (unit test in arrange.rs). This is where
+  two rounds of one radius meet at a corner of a prism that is not square in
+  plan, a top edge and the upright one: their cylinders cross in an ellipse
+  that touches the edge it is cut to. Test: thirteen plan angles from 30 to
+  150 degrees at two radii, 8 faces each, volume and area worked out by hand
+  to one part in a billion (crates/model/tests/blend_skew.rs). Before it 89,
+  80 and 135 degrees were refused, and 60, 100 and 120 rounded by the luck of
+  the rounding. Open CASCADE's volumes of the same thirteen agree with the
+  hand's to between 4e-9 and 6e-6 of a unit in 700 to 1,400, least at the
+  square corner.
+
+The same 400 random cases as the seventh entry's, at e1eb4b2a: 352 rounded by
+both, 32 refused here and rounded by Open CASCADE, 16 by neither, none by
+OpenKernel alone (330 / 54 / 16 / 0 at a4e3fde6). No case that was rounded
+before has a different volume or number of faces. All 352 read back valid,
+one solid, with the volume the kernel reports; none has faces lying on each
+other. Against Open CASCADE's volume 280 are equal, 55 differ by a whole
+number of the swung corner's constant and 17 by a round that stops in a step
+(262 / 53 / 15). The 22 that are new:
+
+- 18 were the Boolean's refusals at corners not square in plan (16 edges
+  that leave a vertex along the same curve, 2 cut edges that do not close).
+  All 18 have Open CASCADE's volume, the worst to 8.2e-8 of the solid.
+- 4 were runs that end in a swing. 2 differ from Open CASCADE by the swung
+  corner's constant once, 0.020574 r^3, as every swung corner does. The other
+  2 also have a round that stops in a flat step at the arc of an earlier
+  fill, the difference the seventh entry describes; taking each chosen edge
+  away in turn and rounding the rest in both kernels, the difference without
+  the stepped round is the swung corner's constant 1.0000 and 0.9995 times.
+
+Still refused where Open CASCADE answers: 31 are the fill and round at a
+corner; 1 is cut edges that do not close, three rounds at a corner of a
+trapezoid that is 4 degrees from square, refused at some radii and not at
+others. Its cause has since been read (whether a point is in a face of a
+cylinder, asked on the line of one of the face's sides) and its mending is
+not part of this push.
+
+brep-bench fillet category at e1eb4b2a: nothing moved. Official adapter 50
+pass / 14 refused / 0 wrong; further constructors (private copy, not part of
+brep-bench) 63 / 1 / 0. No row's verdict, volume, area or face count differs
+from a4e3fde6's.
+
+Checked before the gates: whole workspace, all features, 1,430 tests, 0
+failed, 0 ignored; cargo fmt --check; clippy --release --workspace
+--all-targets -D warnings, and with --all-features; python/tests 340 passed,
+2 skipped; all 588 seen replay cases run again with a probe built from
+e1eb4b2a, every verdict as in the gated run of a4e3fde6 and all 474 passes'
+STEP files byte for byte the same.
+
+Publication gates on e1eb4b2a, base f0c35ebc, one run from 08:29 to 10:01 on
+the 26th, free disk 87 GiB or more throughout. It was not interrupted; this
+lane's own test runs of later work held the shared cargo lock for a minute
+or two at a time between batches 1 and 21; no build or test of this lane's
+ran during the timed stages or the import post-checks. The published scripts
+were used with only paths, commits and tags changed, and the gate worktree
+named by its real path:
+
+- Control freeze: passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: passed at
+  the first attempt, 72 of 72 on both sides, fields equal.
+- Geometry controls with OCCT readback: passed.
+- Paired seen replay, 588 cases, 90 s deadline unchanged: baseline 474 pass,
+  candidate 474 pass, none gained, none lost. Holdouts were not opened.
+- Translated Sheets gate batches: 41 of 41 passed, the frozen source pins
+  among them (1,254 Rust tests in the core batches, 0 failed, 0 ignored;
+  another 129 in the fillet batch; python/tests 340 passed, 2 skipped).
+- The seven import post-checks, the 512-model paired audit among them: passed.
+
+Open, for Amy: the fill and round at a corner (31 of the 32). The kernel
+already answers the same place when another corner of the blend makes the
+fill go first: the round then stops in a flat step at the fill's arc, which
+is the 15 cases that differ from Open CASCADE by 0.12 to 0.13 r^3. Making
+the fill go first whenever the two are chosen together would answer the 31
+the same way; refusing the step everywhere would take the 15 back. Neither
+was done.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-f0c35ebc/ (scripts,
+logs, batch-logs), ~/openkernel-receipts/fillet-demo-20261224/candidate-e1eb4b2a/
+and differential/.
