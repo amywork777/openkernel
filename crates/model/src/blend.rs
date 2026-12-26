@@ -1258,6 +1258,23 @@ fn mixed_corners(
 
 /// Blends edges whose corners are each all convex or all concave.
 fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendError> {
+    blend_once_ending(body, edges, radius, &Stops::new())
+}
+
+/// Planes that the tools of straight edges are to end in, each for one
+/// edge at one of its vertices: a point of the plane, and the way square to
+/// it away from what the tool keeps.
+pub(crate) type Stops = BTreeMap<(EdgeId, VertexId), (Point3, Vec3)>;
+
+/// [`blend_once`], with the ends of some straight edges' tools given by the
+/// caller, who knows what the rules for an edge on its own cannot: that
+/// more is to be made of the end afterwards.
+fn blend_once_ending(
+    body: &Body,
+    edges: &[EdgeId],
+    radius: f64,
+    stops: &Stops,
+) -> Result<Body, BlendError> {
     if !(radius.is_finite() && radius > 0.0) {
         return Err(BlendError::BadRadius);
     }
@@ -1443,6 +1460,25 @@ fn blend_once(body: &Body, edges: &[EdgeId], radius: f64) -> Result<Body, BlendE
                 let mut mitres = Vec::new();
                 for (k, vertex) in ends.into_iter().enumerate() {
                     let leaving = if k == 0 { -along } else { along };
+                    if let Some(&(through, normal)) = stops.get(&(held.edge, vertex)) {
+                        let rate = normal.dot(leaving);
+                        if rate <= FLAT {
+                            return Err(BlendError::Unsupported(
+                                held.edge,
+                                "an end that faces back along its edge",
+                            ));
+                        }
+                        let end = mitre::Mitre::in_plane(
+                            &held.contacts(radius),
+                            body.position(vertex),
+                            through,
+                            normal,
+                            rate,
+                        );
+                        trims[k] = -end.past;
+                        mitres.push(end);
+                        continue;
+                    }
                     if let Some(short) = swing::stop(&swings, held.edge, vertex, radius) {
                         trims[k] = short;
                         continue;

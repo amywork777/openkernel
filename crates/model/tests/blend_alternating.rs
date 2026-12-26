@@ -130,40 +130,70 @@ fn touched(centre: Point3, axes: &[(Point3, Vec3)], r: f64, tol: f64) -> usize {
 }
 
 /// Checks a rounded alternating corner of radius `r` on a body about
-/// `size` across:
+/// `size` across, at a square corner: see [`assert_rolled_on`].
+fn assert_rolled(name: &str, body: &Body, r: f64, size: f64) {
+    assert_rolled_on(name, body, r, size, &[], 0);
+}
+
+/// Checks a rounded alternating corner of radius `r` on a body about
+/// `size` across, whose faces lie on `planes`, each given by a point and a
+/// normal, and where the ball rolls between a round and a face on its way
+/// in along `turns` of the three edges of the second family:
 ///
-/// * the body is valid and has three fitted strips and one part of a sphere;
+/// * the body is valid and has a fitted strip for each edge and each such
+///   turn, and one part of a sphere;
 /// * the sphere's centre is `2 r` from three rounds' axes, so the ball
 ///   touches three rounds, and at every sampled point of every strip the
-///   point one radius along the normal is `2 r` from two axes, so the strip
-///   is where a ball rolling on two rounds has been;
-/// * every edge of those four faces lies on both its faces and is smooth;
+///   point one radius along the normal is `2 r` from two axes, or `2 r`
+///   from one and `r` from a plane, so the strip is where a ball rolling on
+///   two rounds, or on a round and a face, has been;
+/// * no sampled point of a strip is inside the ball where it is at any
+///   other, so no strip is folded over itself or runs through another;
+/// * every edge of those faces lies on both its faces and is smooth;
 /// * every edge of the body is either smooth or plainly sharp.
-fn assert_rolled(name: &str, body: &Body, r: f64, size: f64) {
+fn assert_rolled_on(
+    name: &str,
+    body: &Body,
+    r: f64,
+    size: f64,
+    planes: &[(Point3, Vec3)],
+    turns: usize,
+) {
     assert_eq!(check(body), [], "{name}");
     // The strips are fitted to the body's own precision, whatever its size.
     let near = body.res_linear().max(1e-9 * size);
     let axes = axes(body, r, near);
+    let rested = |centre: Point3| {
+        (planes.iter())
+            .filter(|(point, normal)| ((centre - *point).dot(*normal).abs() - r).abs() <= near)
+            .count()
+    };
     let mut strips = 0;
     let mut balls = 0;
     let mut rolled = Vec::new();
+    let (mut swept, mut centres) = (Vec::new(), Vec::new());
     for face in body.faces() {
         match surface(body, face) {
             Surface::Nurbs(patch) => {
                 strips += 1;
                 rolled.push(face);
-                for i in 0..=8 {
-                    for j in 0..=8 {
-                        let (s, v) = (f64::from(i) / 8.0, f64::from(j) / 8.0);
+                for i in 0..=16 {
+                    for j in 0..=16 {
+                        let (s, v) = (f64::from(i) / 16.0, f64::from(j) / 16.0);
                         let (p, n) = (patch.point(s, v), patch.normal(s, v).unwrap());
-                        let most = [1.0, -1.0]
-                            .map(|side| touched(p + n * (side * r), &axes, r, near))
+                        let (most, centre) = [1.0, -1.0]
+                            .map(|side| {
+                                let centre = p + n * (side * r);
+                                let rounds = touched(centre, &axes, r, near);
+                                let rests = usize::from(rounds >= 1) * rested(centre).min(1);
+                                (rounds + rests, centre)
+                            })
                             .into_iter()
-                            .max();
-                        assert!(
-                            most >= Some(2),
-                            "{name}: strip at ({s}, {v}) touches {most:?}"
-                        );
+                            .max_by_key(|&(touches, _)| touches)
+                            .unwrap();
+                        assert!(most >= 2, "{name}: strip at ({s}, {v}) touches {most}");
+                        swept.push(p);
+                        centres.push(centre);
                     }
                 }
             }
@@ -176,11 +206,25 @@ fn assert_rolled(name: &str, body: &Body, r: f64, size: f64) {
                     ball.radius
                 );
                 assert_eq!(touched(ball.centre, &axes, r, near), 3, "{name}: the ball");
+                centres.push(ball.centre);
             }
             _ => {}
         }
     }
-    assert_eq!((strips, balls), (3, 1), "{name}: strips and balls");
+    assert_eq!((strips, balls), (3 + turns, 1), "{name}: strips and balls");
+    // The ball, wherever it has been, has no point of a strip inside it. A
+    // strip that folds over itself has: where the ball's path bends more
+    // tightly than the ball is round, the ball a little further on covers
+    // what it has just swept.
+    for &p in &swept {
+        for &centre in &centres {
+            let clear = p.distance(centre) - r;
+            assert!(
+                clear >= -near,
+                "{name}: a strip's point {clear} inside the ball elsewhere"
+            );
+        }
+    }
 
     let mut smooth = 0;
     for edge in body.edges() {
@@ -202,15 +246,16 @@ fn assert_rolled(name: &str, body: &Body, r: f64, size: f64) {
         }
         let on_rolled = rolled.contains(&f) || rolled.contains(&g);
         assert!(
-            worst <= 1e-7 || (worst >= 0.5 && !on_rolled),
+            worst <= 1e-7 || (worst >= 0.2 && !on_rolled),
             "{name}: an edge whose faces turn by {worst}"
         );
         smooth += usize::from(worst <= 1e-7);
     }
     // Six straight blends with two edges of contact each, and three strips
-    // with two each, three ends shared with a straight blend and three
-    // with the ball.
-    assert_eq!(smooth, 12 + 6 + 3 + 3, "{name}: smooth edges");
+    // between rounds with two each, three ends shared with a straight
+    // blend and three with the ball. A strip between a round and a face
+    // has two edges of contact and an end of its own.
+    assert_eq!(smooth, 12 + 6 + 3 + 3 + 3 * turns, "{name}: smooth edges");
 }
 
 fn assert_volume(name: &str, body: &Body, expected: f64) {
@@ -326,11 +371,244 @@ fn a_block_less_a_bear_rounds_as_the_bear_inside_out() {
     }
 }
 
+/// A slab with a corner at `o` and edges `a`, `b` and `c` from it.
+fn slab(o: Point3, a: Vec3, b: Vec3, c: Vec3) -> Body {
+    let (a, b) = if a.cross(b).dot(c) > 0.0 {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    let base = Profile::polygon(
+        a.cross(b).normalized().unwrap(),
+        &[o, o + a, o + a + b, o + b],
+    );
+    extrude(&base.unwrap(), c).unwrap()
+}
+
+/// The bear with its bars askew: a slab of side `s` back from the corner at
+/// the origin along each of three lines, and a bar of the same section
+/// `legs[k]` long out along line `k`.
+fn skew_bear(ways: [Vec3; 3], s: f64, legs: [f64; 3]) -> Body {
+    let o = Point3::new(0.0, 0.0, 0.0);
+    let [x, y, z] = ways.map(|w| w.normalized().unwrap());
+    let mut body = slab(o, x * -s, y * -s, z * -s);
+    for (k, leg) in legs.into_iter().enumerate() {
+        let mut edges = [x * -s, y * -s, z * -s];
+        edges[k] = [x, y, z][k] * leg;
+        body = unite(&body, &slab(o, edges[0], edges[1], edges[2])).unwrap();
+    }
+    body
+}
+
+/// The planes of a skew bear's faces at the corner, and on how many of its
+/// three inward edges the two rounds beside the edge reach unequally far
+/// down it: there the ball comes to one round before the other, and rolls
+/// between that round and a face in between.
+fn skew_planes(ways: [Vec3; 3]) -> (Vec<(Point3, Vec3)>, usize) {
+    let e = ways.map(|w| w.normalized().unwrap());
+    let m = [0, 1, 2].map(|i| e[(i + 1) % 3].cross(e[(i + 2) % 3]).normalized().unwrap());
+    let turns = (0..3)
+        .filter(|&k| {
+            let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+            // The normals as the corner has them, each on its line's side.
+            let n = [0, 1, 2].map(|t| m[t] * m[t].dot(e[t]).signum());
+            (n[i].dot(n[k]) - n[j].dot(n[k])).abs() > 1e-9
+        })
+        .count();
+    let o = Point3::new(0.0, 0.0, 0.0);
+    (m.iter().map(|&n| (o, n)).collect(), turns)
+}
+
+/// Corners whose three planes cross at other angles than right ones: one
+/// bar leaning, all three leaning, each of those in a mirror, and three
+/// that lean together and apart.
+fn skew_corners() -> Vec<(&'static str, [Vec3; 3])> {
+    let v = Vec3::new;
+    vec![
+        (
+            "one leans",
+            [v(1.0, 0.2, 0.0), v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0)],
+        ),
+        (
+            "all lean",
+            [v(1.0, 0.15, -0.1), v(-0.2, 1.0, 0.1), v(0.1, -0.25, 1.0)],
+        ),
+        (
+            "all lean, mirrored",
+            [v(-0.2, 1.0, 0.1), v(1.0, 0.15, -0.1), v(0.1, -0.25, 1.0)],
+        ),
+        (
+            "leaning together",
+            [v(1.0, 0.2, 0.2), v(0.2, 1.0, 0.2), v(0.2, 0.2, 1.0)],
+        ),
+        (
+            "leaning apart",
+            [
+                v(1.0, -0.15, -0.15),
+                v(-0.15, 1.0, -0.15),
+                v(-0.15, -0.15, 1.0),
+            ],
+        ),
+        (
+            "leaning apart, one more",
+            [
+                v(1.0, -0.15, -0.3),
+                v(-0.15, 1.0, -0.15),
+                v(-0.15, -0.15, 1.0),
+            ],
+        ),
+    ]
+}
+
 #[test]
-fn a_skew_corner_is_still_refused() {
-    // The bar along x leans: its edges at the corner are no longer square
-    // to the cube's face, and a round stopped flat would stop in the wrong
-    // place. Refusing is right until rounds can stop on a slant.
+fn a_skew_corner_rounds_either_way() {
+    let o = Point3::new(0.0, 0.0, 0.0);
+    for (corner, ways) in skew_corners() {
+        let body = skew_bear(ways, 3.0, [4.0, 3.5, 3.0]);
+        assert_eq!(check(&body), [], "{corner}");
+        let plain = mass_properties(&body).unwrap().volume;
+        let edges = edges_at(&body, o, 1e-9);
+        assert_eq!(edges.len(), 6, "{corner}");
+        let (planes, turns) = skew_planes(ways);
+        let mut volumes = Vec::new();
+        for (order, way) in ORDERS {
+            let name = format!("{corner}, {way}");
+            let rounded = blend_edges_ordered(&body, &edges, 0.75, order)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_rolled_on(&name, &rounded, 0.75, 7.0, &planes, turns);
+            volumes.push(mass_properties(&rounded).unwrap().volume);
+        }
+        // Rounds off the convex edges take more than fillets in the
+        // concave ones give back, whichever goes first: they are longer
+        // here. And the family that goes second runs over the first, so
+        // the corner is hollow one way and raised the other.
+        assert!(
+            volumes[0] < volumes[1] && volumes[1] < plain,
+            "{corner}: {volumes:?}"
+        );
+    }
+}
+
+#[test]
+fn a_skew_corner_inside_out_is_the_same_corner() {
+    // What is left of a slab when the bear is taken out of it has the same
+    // corner seen from the other side, and its rounds run out through the
+    // slab's faces. Rounded one way it is the bear rounded the other way,
+    // taken out of the same slab.
+    let o = Point3::new(0.0, 0.0, 0.0);
+    for (corner, ways) in skew_corners() {
+        let [x, y, z] = ways.map(|w| w.normalized().unwrap());
+        let bear = skew_bear(ways, 3.0, [3.0; 3]);
+        let whole = slab(o - (x + y + z) * 3.0, x * 6.0, y * 6.0, z * 6.0);
+        let all = mass_properties(&whole).unwrap().volume;
+        let hollow = subtract(&whole, &bear).unwrap();
+        let (planes, turns) = skew_planes(ways);
+        for ((order, way), other) in ORDERS
+            .into_iter()
+            .zip([MixedOrder::ConcaveFirst, MixedOrder::ConvexFirst])
+        {
+            let name = format!("{corner}, inside out, {way}");
+            let rounded = blend_edges_ordered(&hollow, &edges_at(&hollow, o, 1e-9), 0.75, order)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_rolled_on(&name, &rounded, 0.75, 6.0, &planes, turns);
+            let turned = blend_edges_ordered(&bear, &edges_at(&bear, o, 1e-9), 0.75, other)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let (found, rest) = (
+                mass_properties(&rounded).unwrap().volume,
+                mass_properties(&turned).unwrap().volume,
+            );
+            assert!(
+                (found + rest - all).abs() <= 1e-9 * all,
+                "{name}: {found} and {rest} of {all}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_corner_barely_skew_is_barely_other_than_square() {
+    // A bar that leans by a thousandth of its length makes a corner whose
+    // rounds differ from the square corner's, worked out by hand above, by
+    // about as little.
+    let o = Point3::new(0.0, 0.0, 0.0);
+    for lean in [1e-3, -1e-3, 1e-5] {
+        let ways = [
+            Vec3::new(1.0, lean, 0.0),
+            Vec3::new(0.0, 1.0, 0.5 * lean),
+            Vec3::new(0.0, 0.0, 1.0),
+        ];
+        let body = skew_bear(ways, 2.0, [2.0; 3]);
+        let plain = mass_properties(&body).unwrap().volume;
+        for (order, way) in ORDERS {
+            let name = format!("lean {lean}, {way}");
+            let rounded = blend_edges_ordered(&body, &edges_at(&body, o, 1e-9), 1.0, order)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(check(&rounded), [], "{name}");
+            let found = mass_properties(&rounded).unwrap().volume - plain;
+            let square = expected(2.0, [2.0; 3], 1.0, order) - 32.0;
+            assert!(
+                (found - square).abs() <= 20.0 * lean.abs(),
+                "{name}: {found} for {square}"
+            );
+        }
+    }
+}
+
+#[test]
+fn rounds_that_cross_too_sharply_are_refused() {
+    // Between two rounds of radius r whose axes cross at an angle a, the
+    // ball's centre goes round an ellipse that is bent, at its ends, to the
+    // radius 2 r sin(a / 2). At 60 degrees that is the ball's own radius:
+    // the middle of its strip stands still there, and at less it runs
+    // backward, a strip folded over itself. Three bars that each lean a
+    // quarter toward both others are at 60 degrees exactly.
+    let o = Point3::new(0.0, 0.0, 0.0);
+    let together = |lean: f64| {
+        [
+            Vec3::new(1.0, lean, lean),
+            Vec3::new(lean, 1.0, lean),
+            Vec3::new(lean, lean, 1.0),
+        ]
+    };
+    let apart = |ways: [Vec3; 3]| {
+        let e = ways.map(|w| w.normalized().unwrap());
+        e[0].dot(e[1]).acos().to_degrees()
+    };
+    assert!((apart(together(0.25)) - 60.0).abs() < 1e-12);
+    // A little short of that the corner rounds.
+    let ways = together(0.24);
+    let body = skew_bear(ways, 4.0, [4.0; 3]);
+    let (planes, turns) = skew_planes(ways);
+    for (order, way) in ORDERS {
+        let name = format!("{:.1} degrees, {way}", apart(ways));
+        let rounded = blend_edges_ordered(&body, &edges_at(&body, o, 1e-9), 0.5, order)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_rolled_on(&name, &rounded, 0.5, 8.0, &planes, turns);
+    }
+    // At it and past it nothing is made, at any size.
+    for lean in [0.25, 0.26, 0.3, 0.35, 0.4] {
+        let ways = together(lean);
+        let body = skew_bear(ways, 4.0, [4.0; 3]);
+        assert_eq!(check(&body), [], "{lean}");
+        for radius in [0.5, 0.2] {
+            for (order, way) in ORDERS {
+                let refused = blend_edges_ordered(&body, &edges_at(&body, o, 1e-9), radius, order);
+                assert!(
+                    matches!(refused, Err(BlendError::Unsupported(_, why)) if why.contains("too sharply")),
+                    "{:.1} degrees, radius {radius}, {way}: {refused:?}",
+                    apart(ways)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_corner_on_four_planes_is_still_refused() {
+    // The bar along x leans, and the cube it leaves does not lean with it:
+    // its edges at the corner do not carry the cube's on, and the faces
+    // there lie on four planes. No ball's way round such a corner is worked
+    // out, so refusing is right.
     let cube = block(&Frame::at(Point3::new(1.0, 1.0, 0.0)), 2.0, 2.0, 2.0).unwrap();
     let p = |y: f64, z: f64| Point3::new(2.0, y, z);
     let section = Profile::polygon(

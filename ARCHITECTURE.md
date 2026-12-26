@@ -1450,32 +1450,49 @@ edges, no ball touches all six faces, and the answer depends on which
 edges are rolled first (`crates/model/src/blend/alternating.rs`).
 `blend_edges` rounds the convex edges first;
 `blend_edges_ordered(&body, &edges, radius, MixedOrder::ConcaveFirst)`
-fills the concave ones first. The first family's blends stop flat at the
-vertex, as any blend does against a face that faces back along it. Each
-flat end is its round's section, and the three share the vertex and the
-first stretch of the other family's edges, so the rounds are run on
-through the vertex with no boolean: each flat end becomes more of its
-cylinder, each shared stretch the crease between two cylinders (an arc of
-an ellipse about the point the three axes cross at), and the vertex the
-point where the creases meet. The second family is then blended along
-what is left of its edges, each blend stopping flat where a crease
-begins. From there the ball rolls on between two cylinders, its centre
-two radii from both axes, to the place where it touches all three. Each
-of the three strips it sweeps is fitted as a rolled ring edge's is,
-through sections found by Newton steps, to a billionth of the radius or
-a tenth of the body's precision, whichever is less; the middle is part
-of a sphere, bounded by three arcs of great circles. The strips and the
-sphere replace the creases, the parts of the cylinders between each
-crease and the curve of contact, and the flat ends, by Euler operators
-alone. The result has 22 faces on the bars above: convex first leaves a
-hollow part of a sphere in the middle, concave first a raised one, and
-each is the other turned inside out. Only corners on three planes at
-right angles are taken, at any size and facing any way. At a skew corner
-the first family would have to stop on a slant, and such corners are
-still refused, as are alternating corners of more than six edges. Because
-the corner is joined up without cutting, nothing else of the body may
-stand where that is done, within one radius of the vertex along each of
-its three directions: the blend is refused as `TooLarge` if anything does.
+fills the concave ones first. The faces of such a corner lie on three
+planes, each convex edge run on through the vertex being a concave one,
+and the planes may cross at any angles. The first family's rounds would
+each stop in the plane of the other two edges and run on until the three
+cut each other. The second family's ball rolls in along each of its edges
+until it comes to one of those rounds, then between that round and the
+face it is still on, its centre on the crossing of a plane with a cylinder
+of twice the radius, then between two rounds, its centre on the crossing
+of two such cylinders, to the place where it touches all three. Where two
+rounds reach equally far down the edge between them, as at a square
+corner, the ball leaves both faces at once and there is no strip between
+a round and a face. What lies under the strips is never made. Each round
+of the first family is stopped short of the vertex, level with the plane
+of the other two edges and half as far out as the ball ever comes on that
+round, and each straight blend of the second family is stopped square to
+its edge, a little before the ball comes to a round. The strips' edges
+are then drawn on the faces they run over, all that they enclose, the
+vertex with it, is made one face by Euler operators alone, and the strips
+and the part of the sphere between them are cut from that face. Each
+strip is fitted as a rolled ring edge's is, through sections found by
+Newton steps, to a billionth of the radius or a tenth of the body's
+precision, whichever is less; the middle is part of a sphere, bounded by
+three arcs of great circles. The result has 22 faces on the bars above,
+and one more for each strip between a round and a face: convex first
+leaves a hollow part of a sphere in the middle, concave first a raised
+one, and each is the other turned inside out.
+
+A strip is refused where it would fold over itself. The ball's surface
+between its two touches goes along with the centre, less far the more the
+centre's path bends toward it, and backward once the path bends more
+tightly than the ball is round. The bend is had exactly at any station
+from the two things the ball rolls on, and the least of what is kept is
+looked for along every strip (`kept`, `folds`). Between two rounds of
+radius r whose axes cross at an angle a the path is an ellipse, bent at
+its ends to 2 r sin(a / 2), so rounds that cross at 60 degrees or less
+are refused at every radius. Also refused: a corner where two rounds
+reach so nearly equally far that the strip between a round and a face
+would be longer than the resolution and shorter than 256 times it,
+corners whose faces lie on more than three planes, and alternating
+corners of more than six edges. Because the corner is joined up without
+cutting, nothing else of the body may stand where that is done, as far
+along each of its three directions as the strips and the stopped blends
+reach: the blend is refused as `TooLarge` if anything does.
 
 Two rounded edges of one face can meet at the end of a third edge that is
 left sharp and is of the other kind, as the top edges of an L-shaped

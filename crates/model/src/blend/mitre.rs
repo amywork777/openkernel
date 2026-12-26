@@ -68,6 +68,18 @@ impl Mitre {
         }
     }
 
+    /// An end in the plane through `through`, which the edge comes nearer
+    /// to by `rate` for every unit it runs on past `corner`.
+    pub(crate) fn in_plane(
+        own: &Reach,
+        corner: Point3,
+        through: Point3,
+        normal: Vec3,
+        rate: f64,
+    ) -> Mitre {
+        Mitre::new(own, corner, through - corner, normal, rate, None)
+    }
+
     /// The tool without what lies beyond the plane, and beyond the wall.
     pub(crate) fn cut(&self, tool: &Body) -> Result<Body, BlendError> {
         if let Some((solid, inside)) = &self.round {

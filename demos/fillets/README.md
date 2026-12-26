@@ -46,9 +46,11 @@ a fillet of either family alone (feature status ERROR, no reason given), so
 neither two-step order reached its second step; the raised, concave-first
 solid was not obtained from Parasolid. ShapeKit is not measured.
 
-OpenKernel takes only corners whose faces lie on three planes at right
-angles (at any size, facing any way). A skew alternating corner is still
-refused.
+OpenKernel takes corners whose faces lie on three planes, at any size and
+facing any way. The planes need not be square to each other, but where two
+of the rounds made first would cross at 60 degrees or less the corner is
+refused: the ball's strip between them would fold over itself. Corners on
+more than three planes are refused.
 
 ## The hard cases
 
