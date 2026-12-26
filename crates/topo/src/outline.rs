@@ -907,47 +907,6 @@ impl FaceOutline {
         [0, 1].map(|axis| b[axis] + self.periods[axis].unwrap_or(0.0) * shift[axis] as f64)
     }
 
-    /// The shifts of `x` by whole periods that lie between two ends, the
-    /// lower end included and the upper not. An end is a value and a number
-    /// of periods to add to it.
-    fn copies(
-        x: f64,
-        period: Option<f64>,
-        a: (f64, i32),
-        b: (f64, i32),
-    ) -> impl Iterator<Item = f64> {
-        let (from, to) = match period {
-            None => (0, (a.0.min(b.0) <= x && x < a.0.max(b.0)) as i64),
-            Some(period) => {
-                let first_beyond =
-                    |end: (f64, i32)| ((end.0 - x) / period).ceil() as i64 + end.1 as i64;
-                let (ka, kb) = (first_beyond(a), first_beyond(b));
-                (ka.min(kb), ka.max(kb))
-            }
-        };
-        let period = period.unwrap_or(0.0);
-        (from..to).map(move |k| x + k as f64 * period)
-    }
-
-    /// As [`FaceOutline::copies`], with the lower end left out and the
-    /// upper included.
-    ///
-    /// A path's two legs are counted this way and segments the other way.
-    /// A leg is then in effect a hair above the value it runs along, and
-    /// stops a hair beyond the corner where the next leg starts, so that a
-    /// path through a vertex or along a segment is counted as one that
-    /// passes just to one side of it all the way.
-    fn copies_after(x: f64, period: Option<f64>, a: f64, b: f64) -> usize {
-        let (low, high) = (a.min(b), a.max(b));
-        match period {
-            None => (low < x && x <= high) as usize,
-            Some(period) => {
-                let first_after = |end: f64| ((end - x) / period).floor() as i64 + 1;
-                (first_after(high) - first_after(low)).max(0) as usize
-            }
-        }
-    }
-
     /// The net number of times a path from `from` to `to` crosses the loops
     /// from their right to their left. The path runs along `v` and then
     /// along `u`.
@@ -969,8 +928,6 @@ impl FaceOutline {
     }
 
     fn crossings_of(&self, traced: &OutlineLoop, from: [f64; 2], to: [f64; 2]) -> i32 {
-        let mut net = 0;
-        let direction = [0, 1].map(|axis| if to[axis] >= from[axis] { 1 } else { -1 });
         // Where the surface does not close, a leg can only cross a loop
         // that reaches as far as the leg is, which most loops of a face
         // with many holes do not.
@@ -983,72 +940,85 @@ impl FaceOutline {
             return 0;
         }
         if self.periods == [None, None] {
-            return Self::flat_crossings(traced, from, to, legs);
+            return Self::segments_of(traced)
+                .map(|(a, b, _)| Self::crossing(a, b, from, to, legs))
+                .sum();
         }
+        // Where the surface closes, a loop is there again a period on, as
+        // often as the path reaches: each segment is counted wherever it
+        // lies between the path's ends, and counted there as it is on a
+        // surface that does not close.
+        let span = [0, 1].map(|axis| (from[axis].min(to[axis]), from[axis].max(to[axis])));
+        let mut net = 0;
+        let periods = self.periods.map(|period| period.unwrap_or(0.0));
         for (a, base, shift) in Self::segments_of(traced) {
             let b = self.shifted(base, shift);
-            // The leg along v, at u = from[0].
-            if legs[0] && a[0] != b[0] {
-                let towards = if b[0] > a[0] { 1 } else { -1 };
-                for u in Self::copies(from[0], self.periods[0], (a[0], 0), (base[0], shift[0])) {
-                    let v = a[1] + (u - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
-                    let passes = Self::copies_after(v, self.periods[1], from[1], to[1]);
-                    net += towards * direction[1] * passes as i32;
+            let turns = [0, 1].map(|axis| match self.periods[axis] {
+                None => (0, 0),
+                Some(period) => {
+                    let (low, high) = (a[axis].min(b[axis]), a[axis].max(b[axis]));
+                    (
+                        ((span[axis].0 - high) / period).ceil() as i64,
+                        ((span[axis].1 - low) / period).floor() as i64,
+                    )
                 }
-            }
-            // The leg along u, at v = to[1].
-            if legs[1] && a[1] != b[1] {
-                let towards = if b[1] > a[1] { 1 } else { -1 };
-                for v in Self::copies(to[1], self.periods[1], (a[1], 0), (base[1], shift[1])) {
-                    let u = a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
-                    let passes = Self::copies_after(u, self.periods[0], from[0], to[0]);
-                    net -= towards * direction[0] * passes as i32;
+            });
+            for i in turns[0].0..=turns[0].1 {
+                for j in turns[1].0..=turns[1].1 {
+                    // Each end with all its periods added at once, so that
+                    // a closing segment ends at exactly the point the
+                    // loop's first segment starts from a period on.
+                    let on = |p: [f64; 2], shift: [i32; 2]| {
+                        let turns = [i + i64::from(shift[0]), j + i64::from(shift[1])];
+                        [0, 1].map(|axis| p[axis] + periods[axis] * turns[axis] as f64)
+                    };
+                    net += Self::crossing(on(a, [0, 0]), on(base, shift), from, to, legs);
                 }
             }
         }
         net
     }
 
-    /// The crossings of one loop on a surface that does not close, for
-    /// the legs of the path that reach it.
+    /// The net crossings of one segment, from `a` to `b`, by the legs of
+    /// the path that reach its loop.
     ///
-    /// The corner of the path is on one side of each segment's line, and
+    /// The corner of the path is on one side of the segment's line, and
     /// both legs go by one finding of which: were each leg to work it out
     /// for itself, a corner that is all but on a segment could be on one
     /// side for the leg that arrives and on the other for the leg that
     /// leaves, and the crossing be counted twice or not at all. Left
-    /// points of loops that mirror each other put the corner just there.
-    /// A corner exactly on a line counts as a hair beyond it in `u`, and
-    /// along a line of constant `v` as a hair above it.
-    fn flat_crossings(traced: &OutlineLoop, from: [f64; 2], to: [f64; 2], legs: [bool; 2]) -> i32 {
+    /// points of loops that mirror each other put the corner just there,
+    /// and so does a point on the line of a side of the face beyond the
+    /// side's end, whose first leg runs along the side. A corner exactly
+    /// on a line counts as a hair beyond it in `u`, and along a line of
+    /// constant `v` as a hair above it.
+    fn crossing(a: [f64; 2], b: [f64; 2], from: [f64; 2], to: [f64; 2], legs: [bool; 2]) -> i32 {
         let corner = [from[0], to[1]];
         let within = |x: f64, a: f64, b: f64| a.min(b) <= x && x < a.max(b);
         let mut net = 0;
-        for (a, b, _) in Self::segments_of(traced) {
-            let side = (b[0] - a[0]) * (corner[1] - a[1]) - (b[1] - a[1]) * (corner[0] - a[0]);
-            // The leg along v, at u = from[0].
-            if legs[0] && within(corner[0], a[0], b[0]) {
-                let v = a[1] + (corner[0] - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
-                let from_above = from[1] >= v;
-                let corner_above = if side != 0.0 {
-                    (side > 0.0) == (b[0] > a[0])
-                } else {
-                    b[1] == a[1] || (b[0] > a[0]) != (b[1] > a[1])
-                };
-                if from_above != corner_above {
-                    let towards = if b[0] > a[0] { 1 } else { -1 };
-                    net += if corner_above { towards } else { -towards };
-                }
+        let side = (b[0] - a[0]) * (corner[1] - a[1]) - (b[1] - a[1]) * (corner[0] - a[0]);
+        // The leg along v, at u = from[0].
+        if legs[0] && within(corner[0], a[0], b[0]) {
+            let v = a[1] + (corner[0] - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+            let from_above = from[1] >= v;
+            let corner_above = if side != 0.0 {
+                (side > 0.0) == (b[0] > a[0])
+            } else {
+                b[1] == a[1] || (b[0] > a[0]) != (b[1] > a[1])
+            };
+            if from_above != corner_above {
+                let towards = if b[0] > a[0] { 1 } else { -1 };
+                net += if corner_above { towards } else { -towards };
             }
-            // The leg along u, at v = to[1].
-            if legs[1] && within(corner[1], a[1], b[1]) {
-                let u = a[0] + (corner[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
-                let to_right = to[0] >= u;
-                let corner_right = side == 0.0 || (side < 0.0) == (b[1] > a[1]);
-                if to_right != corner_right {
-                    let towards = if b[1] > a[1] { 1 } else { -1 };
-                    net -= if to_right { towards } else { -towards };
-                }
+        }
+        // The leg along u, at v = to[1].
+        if legs[1] && within(corner[1], a[1], b[1]) {
+            let u = a[0] + (corner[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+            let to_right = to[0] >= u;
+            let corner_right = side == 0.0 || (side < 0.0) == (b[1] > a[1]);
+            if to_right != corner_right {
+                let towards = if b[1] > a[1] { 1 } else { -1 };
+                net -= if to_right { towards } else { -towards };
             }
         }
         net
@@ -1204,6 +1174,102 @@ mod tests {
                     assert_eq!(outline.contains(from), inside(from) == 1);
                     assert_eq!(outline.contains(to), inside(to) == 1);
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_point_on_the_line_of_a_side_beyond_its_end_is_outside() {
+        use openkernel_geom::{Circle, Cylinder};
+        // A quarter of a cylinder along x, from x = 28.079 back to
+        // x = 2.57..., as the round of a top edge is before it is joined
+        // to the ball of a corner. One corner is a rounding off the line
+        // through the next, as a Boolean left it, so that the side between
+        // them has ends one step of rounding apart about the axis.
+        let (near, far) = (2.5725465335933926, 28.079);
+        let axis = Point3::new(29.917483074573685, 2.4, 10.443);
+        let cylinder = Cylinder::new(axis, -Vec3::X, 2.4000000000000004, Vec3::Z).unwrap();
+        let surface = Surface::Cylinder(cylinder);
+        let on_line = |x: f64| Point3::new(x, 0.0, 10.443);
+        let off_line = |x: f64| Point3::new(x, -4.440892098500626e-16, 10.443000000000001);
+        let line = |a: Point3, b: Point3| {
+            Curve::Line(Line::new(a, (b - a).normalized().unwrap()).unwrap())
+        };
+        let arc = |x: f64, normal: Vec3, from: Vec3| {
+            Curve::Circle(Circle::new(Point3::new(x, 2.4, 10.443), normal, from, 2.4).unwrap())
+        };
+        // Either end may be the one that is off, and the face is the same
+        // seen from either side of the cylinder, with its loop taken round
+        // the other way.
+        let senses = [Sense::Positive, Sense::Negative];
+        for (far_is_off, sense) in [false, true]
+            .into_iter()
+            .flat_map(|off| senses.map(|s| (off, s)))
+        {
+            let case = format!("far end off {far_is_off}, {sense:?}");
+            let corners = [
+                if far_is_off {
+                    off_line(far)
+                } else {
+                    on_line(far)
+                },
+                if far_is_off {
+                    on_line(near)
+                } else {
+                    off_line(near)
+                },
+                Point3::new(near, 2.4, 12.843),
+                Point3::new(far, 2.4, 12.843),
+            ];
+            let ends = [corners[0], corners[1]].map(|p| surface.parameters_of(p).0);
+            assert_ne!(ends[0], ends[1], "{case}");
+            assert!((ends[0] - ends[1]).abs() < 1e-15, "{case}");
+            let curves = [
+                line(corners[0], corners[1]),
+                arc(near, -Vec3::X, -Vec3::Y),
+                line(corners[2], corners[3]),
+                arc(far, Vec3::X, Vec3::Z),
+            ];
+            let mut body = Body::new(BodyKind::Sheet);
+            let shell = body.add_shell(body.exterior());
+            let held = body.add_surface(surface.clone(), Sense::Positive);
+            let face = body.add_face(Some(held), sense, shell, shell);
+            let vertices = corners.map(|p| {
+                let point = body.add_point(p);
+                body.add_vertex(point)
+            });
+            let mut uses: Vec<_> = (curves.into_iter().enumerate())
+                .map(|(i, curve)| {
+                    let curve = body.add_curve(curve, Sense::Positive);
+                    let ends = [vertices[i], vertices[(i + 1) % 4]];
+                    (body.add_edge(Some(ends), Some(curve)), Sense::Negative)
+                })
+                .collect();
+            if sense == Sense::Positive {
+                uses.reverse();
+            } else {
+                uses.iter_mut().for_each(|used| used.1 = Sense::Positive);
+            }
+            body.add_loop(face, &uses).unwrap();
+            let outline = body.face_outline(face, f64::INFINITY, 0.5).unwrap();
+            let contains = |p: Point3, du: f64| {
+                let (u, v) = surface.parameters_of(p);
+                outline.contains_surface_point(u + du, v)
+            };
+            let inside = Point3::new(15.0, 2.4 - 2.4 * 0.6, 10.443 + 2.4 * 0.8);
+            assert!(contains(inside, 0.0), "{case}");
+            // On the line of the first side beyond either of its ends, and
+            // a little to either hand of it.
+            for x in [0.5 * near, far + 1.0] {
+                for du in [-1e-9, -1e-12, 0.0, 1e-12, 1e-9] {
+                    assert!(!contains(on_line(x), du), "{case}: {x} {du}");
+                }
+            }
+            // The same along the side itself is on the edge of the face,
+            // and a little way in from it is inside.
+            for x in [3.0, 10.0, 15.0, 20.0, 27.0] {
+                assert!(contains(on_line(x), 1e-9), "{case}: {x}");
+                assert!(!contains(on_line(x), -1e-9), "{case}: {x}");
             }
         }
     }

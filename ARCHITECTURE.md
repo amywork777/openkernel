@@ -590,10 +590,17 @@ the tessellator and the mass properties all use it.
 - `contains` counts signed crossings of an L-shaped path to a point known
   to be inside, which works on closed and periodic surfaces where there is
   no "outside" to cast a ray to. `validate` is the checker's loop rule.
-  On a surface that does not close, the side of each segment that the
-  corner of the path is on is found once and both legs go by it, so a
-  corner that is all but on a segment is never counted twice or not at
-  all. Loops that mirror each other put it exactly there.
+  The side of each segment that the corner of the path is on is found
+  once and both legs go by it, so a corner that is all but on a segment
+  is never counted twice or not at all. Loops that mirror each other put
+  it exactly there, and so does a point on the line of a side of a face
+  beyond the side's end, whose first leg runs along the side: the middle
+  of an edge that carries on from the rest line of a round, asked of the
+  round's cylinder, where the two ends of the side can be a rounding apart
+  about the axis. On a surface that closes a loop is there again a period
+  on, and each segment is counted the same way wherever it lies between
+  the path's ends, with all its periods added to each end at once so that
+  a closing segment ends exactly where the loop begins.
 - `Body::edge_polyline` samples an edge to a chord and angle tolerance.
   Neighbouring faces share it.
 
