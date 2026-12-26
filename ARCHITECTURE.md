@@ -1301,8 +1301,10 @@ same blend has cut away or covered, and the blend is refused as
 edge beside it, on a land narrower than the two reach, each cut where
 the other rests along part of the land, and came back crossing in a
 crease, valid and no round of either edge
-(`crates/model/tests/blend_prism.rs`). Only straight edges with tools of
-their own are asked; the straight edges of a run are not yet.
+(`crates/model/tests/blend_prism.rs`). It is asked of every straight
+edge, those of a run sewn into one tool among them, so that the rims of
+two pockets with a land between them narrower than they reach are
+refused as well; an arc's rest is not asked.
 
 A fill and a round that meet at a vertex and turn a corner of the face
 between them are refused as `Unsupported` before any tool is made

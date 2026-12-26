@@ -342,3 +342,48 @@ fn rounds_that_reach_into_each_other_across_a_land_are_refused() {
         );
     }
 }
+
+/// Two pockets 3 by 4 and 3 deep, a land of 1 between them, in the top of
+/// a block 12 by 8 by 6, and every edge of both rounded but none of the
+/// block's. Each rim is one run, round the fills of its pocket's upright
+/// edges. At 0.45 the two leave a tenth of the land and each pocket is
+/// worth what one alone is. At 0.6 the rims reach into each other along
+/// the land, run against run, and are refused.
+#[test]
+fn the_rims_of_two_pockets_that_reach_into_each_other_are_refused() {
+    let at = |x: f64, y: f64, z: f64| Frame::at(Point3::new(x, y, z));
+    let mut body = block(&at(0.0, 0.0, 0.0), 12.0, 8.0, 6.0).unwrap();
+    for x in [-2.0, 2.0] {
+        body = subtract(&body, &block(&at(x, 0.0, 3.0), 3.0, 4.0, 4.0).unwrap()).unwrap();
+    }
+    let within = |p: Point3| p.x.abs() < 5.0 && p.y.abs() < 3.0;
+    let chosen: Vec<_> = (body.edges())
+        .filter(|&e| {
+            let ends = body.edge(e).ends.unwrap();
+            ends.into_iter().all(|v| within(body.position(v)))
+        })
+        .collect();
+    assert_eq!(chosen.len(), 24);
+    let q = 1.0 - PI / 4.0;
+    let r = 0.45;
+    let round = blend_edges(&body, &chosen, r).unwrap();
+    assert_eq!(check(&round), []);
+    assert_eq!(round.faces().count(), 6 + 2 * 25);
+    let turned = 4.0 * q * r * r * (3.0 - r) + 4.0 * (1.0 - PI / 6.0) * r.powi(3)
+        - 4.0 * about() * r.powi(3);
+    let expected = 576.0 - 72.0 + 2.0 * turned;
+    let volume = mass_properties(&round).unwrap().volume;
+    assert!(
+        (volume - expected).abs() < 1e-9 * expected,
+        "{volume} for {expected}"
+    );
+    assert!(tessellate(&round, &FacetOptions::new(r * 0.05, 0.1))
+        .unwrap()
+        .is_closed());
+    let refused = blend_edges(&body, &chosen, 0.6);
+    assert!(
+        matches!(refused, Err(BlendError::TooLarge(_))),
+        "{:?}",
+        refused.map(|b| b.faces().count())
+    );
+}

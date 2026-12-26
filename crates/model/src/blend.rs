@@ -1516,6 +1516,10 @@ fn blend_once_ending(
     // shared section.
     // The sides of each run's tool, by the tool's place among the tools.
     let mut sides: BTreeMap<usize, (EdgeId, Vec<Surface>)> = BTreeMap::new();
+    // The rest lines of every straight edge that is blended, a run's
+    // among them, and the edge's two ends, by its tool's place.
+    type Rest = (usize, EdgeId, [[Point3; 2]; 2], [Point3; 2]);
+    let mut kept: Vec<Rest> = Vec::new();
     for chain in &chains {
         let first = chain.links[0].0;
         let (mut tool, beside) = chain_tool(body, &rolled, &corners, chain, radius)?;
@@ -1533,14 +1537,21 @@ fn blend_once_ending(
             }
         }
         sides.insert(tools.len(), (first, beside));
+        for &(edge, from, to) in &chain.links {
+            let held = &rolled[&edge];
+            if matches!(held.shape, Shape::Straight { .. }) {
+                let ends = [from, to].map(|vertex| body.position(vertex));
+                let ball = held.to_centre(radius);
+                let lines = [0, 1].map(|k| ends.map(|p| held.touch(k, p, p + ball)));
+                kept.push((tools.len(), edge, lines, ends));
+            }
+        }
         tools.push((rolled[&first].convex, tool));
     }
     let bridges = bridges(body, &rolled, radius);
     // The two lines along which the ball of each straight edge's tool
     // rests on the faces, by the tool's place among the tools.
     let mut rests: BTreeMap<usize, (EdgeId, [[Point3; 2]; 2])> = BTreeMap::new();
-    // The two ends of each such edge.
-    let mut rest_ends: BTreeMap<usize, [Point3; 2]> = BTreeMap::new();
     for held in rolled.values().filter(|h| !chained.contains(&h.edge)) {
         let tool = match held.shape {
             Shape::Round { centre, axis } => {
@@ -1575,7 +1586,7 @@ fn blend_once_ending(
                 let ball = held.to_centre(radius);
                 let lines = [0, 1].map(|k| [start, end].map(|p| held.touch(k, p, p + ball)));
                 rests.insert(tools.len(), (held.edge, lines));
-                rest_ends.insert(tools.len(), [start, end]);
+                kept.push((tools.len(), held.edge, lines, [start, end]));
                 let length = start.distance(end);
                 let along = (end - start) / length;
                 // How far the tool starts and stops short of each end
@@ -1730,8 +1741,7 @@ fn blend_once_ending(
     // takes, a tool that holds an end of the edge: the two were made to
     // meet there, and where walls lean differently one runs on into the
     // other's place.
-    if let (false, Ok(before), Ok(after)) =
-        (rests.is_empty(), Probe::new(body), Probe::new(&result))
+    if let (false, Ok(before), Ok(after)) = (kept.is_empty(), Probe::new(body), Probe::new(&result))
     {
         let on = |probe: &Probe<'_>, place| matches!(probe.contains(place), Ok(Enclosure::On(_)));
         let off = |probe: &Probe<'_>, place| {
@@ -1747,7 +1757,7 @@ fn blend_once_ending(
                 Ok(Enclosure::Inside | Enclosure::On(_))
             )
         };
-        for (n, (edge, lines)) in &rests {
+        for (n, edge, lines, ends) in &kept {
             let mut own: Option<Probe<'_>> = None;
             let mut neighbours: Option<Vec<Probe<'_>>> = None;
             for &[from, to] in lines {
@@ -1789,7 +1799,7 @@ fn blend_once_ending(
                         (tools.iter().enumerate())
                             .filter(|(m, _)| m != n)
                             .filter_map(|(_, (_, tool))| Probe::new(tool).ok())
-                            .filter(|probe| rest_ends[n].iter().any(|&end| holds(probe, end)))
+                            .filter(|probe| ends.iter().any(|&end| holds(probe, end)))
                             .collect()
                     });
                     if !beside.iter().any(|probe| holds(probe, middle)) {
