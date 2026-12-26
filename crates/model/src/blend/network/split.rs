@@ -477,6 +477,28 @@ pub(super) fn round(
                     body.add_curve(curve.clone(), sense)
                 }
             } else {
+                // An end on a seam is no surer of its place than any other:
+                // the ball at the far end can roll past it, and the edge is
+                // then used up. A trimmed curve keeps its own interval, but
+                // any other is cut where its ends lie along it, and a closed
+                // one would carry what is left the long way round between
+                // ends that have crossed.
+                if is_selected && !matches!(curve, Curve::Trimmed(_)) {
+                    // Where the foot of a centre cannot be refined, it is
+                    // taken as the edge's interval will be: by inversion.
+                    let ts = [0, 1].map(|i| {
+                        let near = span.at(i as f64);
+                        let centre = balls[e.ends[i]].centre;
+                        projection(source, curve, near, centre).unwrap_or_else(|| {
+                            let period = curve.range().period();
+                            inverse[i]
+                                + period.map_or(0., |p| ((near - inverse[i]) / p).round() * p)
+                        })
+                    });
+                    if (ts[1] - ts[0]) * (span.end - span.start) <= 0. {
+                        return Err("consumed centre branch requires transition".into());
+                    }
+                }
                 body.add_curve(curve.clone(), sense)
             }
         } else {
