@@ -422,7 +422,7 @@ fn touch_at_vertex(
         .filter_map(|(e, _)| other.edges[e].ends)
         .flat_map(|ends| ends.map(|v| other.body.position(v)));
     let own = (edge.ends.into_iter()).flat_map(|ends| ends.map(|v| body.body.position(v)));
-    corners
+    let vertex = corners
         .chain(own)
         .filter(|&v| {
             let near = edge.nearest(v);
@@ -433,10 +433,61 @@ fn touch_at_vertex(
                     surface.signed_distance(edge.curve.point(at)).abs() <= rounding
                 })
         })
-        .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)))
+        .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
+    match vertex {
         // One within the merging distance is brought to the vertex anyway.
-        .filter(|v| v.distance(p) > merge)
-        .unwrap_or(p)
+        Some(v) if v.distance(p) > merge => v,
+        Some(_) => p,
+        None => touch(edge.curve, surface, t, rounding).unwrap_or(p),
+    }
+}
+
+/// Where a curve that touches a surface near `t` without crossing it comes
+/// nearest to it. How far the curve is from the surface stops changing
+/// there, and that is a single root where the touch itself is a double
+/// one, so rounding leaves it where it is. `None` unless the curve stands
+/// clear of the surface a little way off to either side, on the same side
+/// of it both ways, and is on it where it comes nearest: a curve that lies
+/// in the surface, or crosses it twice, or keeps off it, is none of these.
+fn touch(curve: &Curve, surface: &Surface, t: f64, rounding: f64) -> Option<Point3> {
+    let p = curve.point(t);
+    let speed = curve.derivative(t).norm();
+    if speed.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+        return None;
+    }
+    // Far enough for the curve to have left the surface, and no further
+    // than a touch can be told from its neighbours.
+    let reach = 1e-4 * (1.0 + p.norm()) / speed;
+    let off = |t: f64| surface.signed_distance(curve.point(t));
+    let (mut low, mut high) = (t - reach, t + reach);
+    let (a, b) = (off(low), off(high));
+    if a * b <= 0.0 || a.abs().min(b.abs()) <= 64.0 * rounding {
+        return None;
+    }
+    // How fast the curve leaves the surface.
+    let rate = |t: f64| {
+        let at = curve.point(t);
+        surface
+            .normal_near(at)
+            .map(|normal| curve.derivative(t).dot(normal))
+    };
+    let (from, to) = (rate(low)?, rate(high)?);
+    if from * to >= 0.0 {
+        return None;
+    }
+    for _ in 0..64 {
+        let middle = 0.5 * (low + high);
+        if middle <= low || middle >= high {
+            break;
+        }
+        if rate(middle)? * from > 0.0 {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    let nearest = 0.5 * (low + high);
+    (off(nearest).abs() <= rounding).then(|| curve.point(nearest))
 }
 
 /// The cuts of `curve` at those of `points` that are on it, each point
@@ -1422,6 +1473,48 @@ fn same_piece(a: &Piece, b: &Piece, tolerance: f64) -> bool {
 mod tests {
     use super::*;
     use crate::{extrude, Profile};
+
+    #[test]
+    fn a_touch_is_where_the_curve_comes_nearest_and_nowhere_else() {
+        use openkernel_geom::{Circle, Cylinder, Line};
+        use std::f64::consts::PI;
+        // A cylinder along x that lies on the plane z = 0 along the line
+        // y = 1, and a circle in that plane that crosses the line at
+        // (3, 1, 0): the circle touches the cylinder there.
+        let cylinder: Surface = Cylinder::new(Vec3::new(0., 1., 1.), Vec3::X, 1., Vec3::Z)
+            .unwrap()
+            .into();
+        let circle: Curve = Circle::new(Vec3::new(5., 1., 0.), Vec3::Z, Vec3::X, 2.)
+            .unwrap()
+            .into();
+        let rounding = 16.0 * f64::EPSILON * 6.0;
+        // A double root is found no nearer than the square root of the
+        // rounding, to either side.
+        for slip in [-3e-8, 0.0, 1e-9, 2e-8] {
+            let found = touch(&circle, &cylinder, PI + slip, rounding).unwrap();
+            assert!(found.distance(Vec3::new(3., 1., 0.)) < 1e-14, "{slip}");
+        }
+        // The line of the touch lies in the cylinder all along.
+        let lying: Curve = Line::new(Vec3::new(0., 1., 0.), Vec3::X).unwrap().into();
+        assert_eq!(touch(&lying, &cylinder, 3., rounding), None);
+        // A line that goes through the cylinder crosses it, however
+        // little it leans from its skin.
+        let through: Curve = Line::new(
+            Vec3::new(3., 1., 0.),
+            Vec3::new(1., 0., 1e-3).normalized().unwrap(),
+        )
+        .unwrap()
+        .into();
+        assert_eq!(touch(&through, &cylinder, 0., rounding), None);
+        // A circle a little higher goes through it twice, and one a
+        // little lower keeps off it.
+        for lift in [1e-9, -1e-9] {
+            let other: Curve = Circle::new(Vec3::new(5., 1., lift), Vec3::Z, Vec3::X, 2.)
+                .unwrap()
+                .into();
+            assert_eq!(touch(&other, &cylinder, PI, rounding), None, "{lift}");
+        }
+    }
 
     #[test]
     fn chains_in_one_cell_and_across_grid_lines_keep_the_first_point() {

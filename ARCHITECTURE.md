@@ -968,6 +968,25 @@ each one's face, is a cut only if it was followed to that point itself. For
 the same reason the vertex at which an edge is taken to touch a spline face
 is one on the spline, and not one in that plane.
 
+An edge of one body can touch the surface of a face of the other without
+crossing it. The place is a double root along the edge, which rounding
+leaves open by the square root of itself, a hundred millionth of the
+edge's size and more: further than two points may be apart and still be
+one vertex. Where a vertex of the face or of the edge lies there, the
+touch is at the vertex. Where none does, it is where the edge comes
+nearest to the surface: how far off it is stops changing there, which is
+a single root and is found as closely as any crossing. The edge has to
+stand clear of the surface a little way off on either hand, on the same
+side of it, and to be on it at the nearest point, or it is left where the
+root was found: one that lies in the surface, goes through it twice or
+keeps off it is not touching. Two rounds of one radius whose edges meet at
+a corner of a prism that is not square in plan come to such a place: their
+cylinders cross along an ellipse that touches the edge of the first round
+that the second is cut to. The other edge that comes there crosses its
+surface squarely and gives the same point exactly, and the two were kept
+apart, so that two pieces of one curve left it side by side and the cut
+was refused.
+
 A straight blend, a run of them or a chamfer that ends at a cylinder, cone,
 sphere or torus ends on that surface carried on under the edge, if all of its
 section comes to the surface (`blend/mitre.rs`).
