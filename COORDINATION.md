@@ -6657,3 +6657,146 @@ Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-0d277471/ (scripts,
 logs), ~/openkernel-receipts/fillet-demo-20261224/candidate-f0abb5ca/, and for
 the two runs that are not passes ~/openkernel-receipts/fillet-gates-a42405c5/
 and ~/openkernel-receipts/fillet-gates-4153b9e3/.
+
+## Fillets: alternating corners on skew planes, a wrong answer on short edges refused, gates passed, 2026-12-26 (sixth entry)
+
+Fable. 1c1a349d on base 2f9e5e71 (origin/main, unchanged at the fetch made
+before the push), two commits: 4c41129a and 1c1a349d. Every publication gate
+passed on 1c1a349d, as recorded below. They are pushed together with this
+entry's commit, which changes only this file.
+
+What changed, general, no tolerance or guard relaxed
+(crates/model/src/blend/alternating.rs, blend.rs, blend/mitre.rs):
+
+- Three convex and three concave edges that alternate round a vertex lie on
+  three planes, and the planes may now cross at any angles, where they had to
+  be square. The second family's ball rolls in along each edge to the first
+  round it comes to, between that round and the face it is still on, between
+  two rounds, and to the ball that touches all three.
+- What the strips cover is no longer made and taken away. Each round of the
+  first family stops short of the vertex in a plane it is given
+  (blend_once_ending, Mitre::in_plane); the strips' edges are drawn on the
+  faces, what they enclose is made one face by Euler operators, and the
+  strips and the part of a sphere are cut from it.
+- New refusal: a strip that would fold over itself. Where the path of the
+  ball's centre bends more tightly than the ball is round, the ball's surface
+  on the inside of the bend runs backward. The bend is had exactly from the
+  two things the ball rolls on and its least is looked for along each strip.
+  Between two rounds whose axes cross at an angle a the path is bent at its
+  ends to 2 r sin(a / 2), so rounds that cross at 60 degrees or less are
+  refused at any radius.
+
+A fault of this lane's own, corrected before anything was committed: without
+that refusal a corner whose rounds cross at 54 degrees came out with a folded
+strip, valid by the kernel's own check, and Open CASCADE's check does not look
+for a folded surface either. blend_alternating.rs now asks of every corner
+that no point of a strip is inside the ball anywhere else on its way; with the
+refusal taken out that fails at 58.8 degrees and passes at 61.2.
+
+Checked: 12 tests in blend_alternating.rs (six skew corners both ways, each
+also inside out against the same slab, volumes adding up to the slab's to one
+part in a billion; a bar leaning by a thousandth and a hundred thousandth
+against the square corner worked out by hand; the 60 degree refusal). 32 skew
+and square results written to STEP and read by Open CASCADE: each valid, one
+solid, the same count of faces, volume and area equal to 1.3e-11. Whole
+workspace, all features: 1,415 tests, 0 failed, 0 ignored. cargo fmt --check;
+clippy --release --workspace --all-targets -D warnings, and with
+--all-features. python/tests 340 passed, 2 skipped.
+
+brep-bench fillet category at 4c41129a: no case has such a corner, and nothing
+moved. Official adapter 50 pass / 14 refused / 0 wrong; further constructors
+(private copy, not part of brep-bench) 63 / 1 / 0. Every row's outcome, reason
+and measurements equal f0abb5ca's.
+
+Publication gates on 1c1a349d, base 2f9e5e71, one run from 02:55 to 04:53 on
+the 26th, free disk 94 GiB or more throughout. It was not interrupted; this
+lane's own test runs held the shared cargo lock for some minutes between
+batches, which only made it longer. The published scripts were used with only
+paths, commits and tags changed:
+
+- Control freeze: passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: passed at
+  the first attempt, 72 of 72 on both sides, fields equal.
+- Geometry controls with OCCT readback: passed.
+- Paired seen replay, 588 cases, 90 s deadline unchanged: baseline 474 pass,
+  candidate 474 pass, none gained, none lost. Holdouts were not opened.
+- Translated Sheets gate batches: 41 of 41 passed, the frozen source pins
+  among them (1,252 Rust tests in the core batches, 0 failed, 0 ignored;
+  another 117 in the fillet batch; python/tests 340 passed, 2 skipped).
+- The seven import post-checks, the 512-model paired audit among them: passed.
+
+The run before it is NOT a pass, and the fault was this lane's setup and not
+the code. On 4c41129a every stage passed as far as the 512-model audit, which
+found one row of 512 different (nist-extra-nist_ftc_08_asme1_ap242-e4-tg).
+That row holds a traceback with the path of the gate worktree in it, and the
+audit takes out only the root it is given, letter for letter: the worktree had
+been named to the translator as /tmp/..., which the system resolves to
+/private/tmp/.... Read again with the real root no row differs. Nothing was
+patched and the audit was not edited; the receipts were set aside
+(attempt1-4c41129a) and the whole chain was run again from the control freeze,
+on 1c1a349d, with the real path.
+
+Still refused: two rounds that reach so nearly equally far down the edge
+between them that the strip between a round and a face would be longer than
+the resolution and shorter than 256 times it; corners on more than three
+planes; the room the corner is joined up in must be clear of the rest of the
+body.
+
+A wrong answer on main, found reading the replay's rows, and refused
+(1c1a349d, crates/model/src/blend/network/split.rs). Three of the 588 seen fan
+cases that pass on neither side came back from blend_edges as a solid:
+
+- search-timeout-confirmation-02 and round2-confirmation-12 were wrong. Walls
+  that are spheres, every edge rounded, one edge shorter than the ball is
+  wide between two corners: the ball that rests at one end of it lies beyond
+  the ball that rests at the other. The first pass over the network refuses
+  that. The pass that splits vertices in the inward parallel core did not ask
+  it of an edge with one end on a seam: it carried the source circle between
+  the two crossed centres, the edge's interval was cut where they lie along
+  it, and the circle ran the long way round. The body returned passed the
+  topology check with two spherical faces several times their size (areas
+  15.11 and 12.27 where 2.39 and 2.96 belong in round2-confirmation-12; the
+  volumes came out 10.7 for 1.77, and 114,085 for 4,034) and could not be
+  faceted, which
+  is why the replay counted it a failure and not a pass. The carrier now
+  requires of such an edge what it required of the others, that its ends keep
+  their order along the curve; a trimmed curve keeps its own interval and is
+  left alone. Both cases are refused. They are kept as fixtures
+  (crates/model/tests/blend_crossed.rs), and the test fails with the
+  requirement taken out.
+- too-large-confirmation-03 is right, and stays a failure in the replay. The
+  kernel's volume and Open CASCADE's differ by 3e-5 on one face, a spline
+  strip of 2,506 by 3 poles: its area is 0.158491966 by the kernel and
+  0.158206700 by Open CASCADE's properties, and 0.15849196628 integrated span
+  by span from the STEP file with Open CASCADE's own evaluator. The referee
+  is as it was.
+
+The whole seen set run again with a probe built from 1c1a349d, before the
+gates: 474 pass with STEP and XT files byte for byte those of 4c41129a, the
+two above go from a body that cannot be faceted to a refusal, and the other
+112 end as they did.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-2f9e5e71/ (scripts,
+logs) and ~/openkernel-receipts/fillet-demo-20261224/candidate-4c41129a/.
+
+Not in this push, local and not yet gated (branch fan-faults): an open run of
+rounds may end at a corner's ball, which rounds every edge of an L, T, Z or
+channel prism (refused until now, all 59 such cases of a 400-case trial
+against Open CASCADE); an edge that goes first at a mixed corner may end at a
+corner all alike, which rounds every edge of a boss on a plate and of a
+pocket. brep-bench tallies with both are unchanged, 50 / 14 / 0 and
+63 / 1 / 0.
+
+A wrong answer that is on main now, found by that trial and refused in the
+same local work, so that nobody builds on it meanwhile: a fill and a round
+chosen together that meet at a vertex and turn a corner of the face between
+them, with the third edge there left sharp (the upright edge inside an L with
+the foot of one wall beside it). Each tool is made as if alone, the fill
+stands out over what the round cuts, and the body comes back with the fill's
+underside and the face under it both whole, one lying on the other: valid by
+the kernel's check and by Open CASCADE's, right in volume, too large in area
+by twice the doubled part. 7 of 337 results of the trial had it; none of the
+113 brep-bench results does (each read for planar faces lying back to back).
+The replay's cases round every edge and were not read for it. Two rounds of one blend
+that reach into each other along part of a land between them also come back
+crossing in a crease; that is being refused too.
