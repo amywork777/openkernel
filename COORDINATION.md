@@ -6800,3 +6800,150 @@ by twice the doubled part. 7 of 337 results of the trial had it; none of the
 The replay's cases round every edge and were not read for it. Two rounds of one blend
 that reach into each other along part of a land between them also come back
 crossing in a crease; that is being refused too.
+
+## Fillets: every edge of prisms that turn in, of bosses and pockets; two wrong answers refused, gates passed, 2026-12-26 (seventh entry)
+
+Fable. a4e3fde6 on base 4c8e65f4 (origin/main, unchanged at the fetch made
+before the push), four commits: 907848f6, 4ac6a916, 0a7da198, a4e3fde6. Every
+publication gate passed on a4e3fde6, as recorded below. They are pushed
+together with this entry's commit, which changes only this file.
+
+How this was found. brep-bench's fillet cases and the replay's fans each test
+one thing on purpose, so the edges of plain solids chosen at random were tried
+against Open CASCADE: 400 cases, a box or a prism on an L, T, U, Z, convex or
+trapezoid outline, or a block with a boss, a notch or a slot, with all its
+edges, one, the upright ones, the level ones of the top, a random half, or
+those at one vertex, at a radius that is a random share of the smallest
+feature. OpenKernel rounds through the wheel; Open CASCADE's
+BRepFilletAPI_MakeFillet rounds the same solid's same edges; every OpenKernel
+result is written to STEP and read back by Open CASCADE. The scripts and the
+rows are outside git (~/openkernel-receipts/fillet-demo-20261224/differential/).
+At main as it was (wheel of 4c41129a):
+
+- 256 rounded by both, 128 refused here and rounded by Open CASCADE, 13 by
+  neither, 3 by OpenKernel alone.
+- All 3 that were OpenKernel's alone were wrong, and one more that both
+  rounded: the first fault below.
+- 59 of the 128 were one refusal, every edge of any prism whose outline turns
+  in: a chain of blends that would run on past its end.
+
+What changed, general, no tolerance or guard relaxed
+(crates/model/src/blend.rs, with tests in crates/model/tests/blend_prism.rs and
+blend_mixed.rs):
+
+- An open run of rounds may end at a vertex where three rounds meet in a
+  ball (907848f6). If its last edge is straight it stops there as a lone
+  straight edge does, its last section in the plane through the ball's centre
+  square to the edge. That rounds every edge of an L, T, U, Z, cross or stair
+  prism: the upright edge at each corner that turns in is filled first, and
+  the two top edges beside it make one run with the arc round the fill, whose
+  far ends are corners that turn out. Six outlines at three radii, to one part
+  in a billion of volumes worked out by hand.
+- An edge that goes first at a mixed corner may end at a corner whose three
+  edges are all alike (4ac6a916): the upright edge of a boss, convex between
+  the concave edges of the foot and among the convex edges of the top. It is
+  rounded first from end to end, and the other two edges at the like corner go
+  round the arc it leaves, which is the ball the three would have met in.
+  Every edge of a boss on a plate and of a pocket, at two radii, against
+  volumes by hand; Open CASCADE's pocket has the same volume to fifteen
+  digits at 0.3 and 0.45.
+
+In the trial every edge is chosen in 84 of the 400 cases, of every kind of
+solid in it. All 84 are now rounded, each with Open CASCADE's volume.
+
+Two wrong answers that were on main, both valid by the kernel's check and by
+Open CASCADE's, now refused (0a7da198, a4e3fde6):
+
+- A fill and a round chosen together that meet at a vertex and turn a corner
+  of the face between them, the third edge there left sharp: the upright edge
+  inside an L with the foot or the top of either wall. Each tool was made as
+  if alone, the fill stood out over what the round cut, and where the union
+  met the fill's underside along a line the fill only touches, the body came
+  back with that underside and the face under it both whole, one lying on the
+  other. One solid, the right volume, the area too large by twice the doubled
+  part; in one case of the trial 65 where the area is 1,746. Refused as
+  Unsupported before any tool is made. 7 of 337 results had it once the first
+  change let more through, found by reading each STEP for two planar faces in
+  one plane, back to back, with a common part.
+- Two rounds of one blend that reach into each other along part of a land
+  between them: the rim of a pocket and the edge of the block beside it, or
+  the rims of two pockets. The rest check asks that each tool rest on its two
+  faces somewhere along its edge, so that a round may run across the mouth of
+  a hole, and these passed it and came back crossing in a crease, whose
+  volume is that of the two rounds' union to eleven digits. Open CASCADE
+  crashes on that pocket. It is now asked once
+  more of the whole blend: wherever the rest line of a straight edge lay on
+  the body as given, along as much of the edge as its tool was made for, it
+  must lie on the body still, unless a tool that holds an end of the edge
+  took it, as at a mitre. Otherwise TooLarge. Asked of lone straight edges and
+  of the straight edges of a run; an arc's rest is not asked.
+
+A fault of this lane's own, corrected before anything was committed: the
+first form of that check refused a mitre between walls that lean differently
+(blend_rim.rs), where one tool runs on into the other's place by design. The
+neighbour's exemption is what that test taught.
+
+The same 400 cases at a4e3fde6: 330 rounded by both, 54 refused here and
+rounded by Open CASCADE, 16 by neither, none by OpenKernel alone. No result
+has faces lying on each other. All 330 read back valid, one solid, with the
+volume the kernel reports. Against Open CASCADE's volume:
+
+- 262 equal, the worst to 3.2e-8 of the solid.
+- 53 differ by a whole number of one constant, 0.020574 r^3 a corner: where
+  two rounded top edges meet at a corner that turns in and the upright is
+  left sharp, OpenKernel swings the ball about the upright and Open CASCADE
+  runs the two rounds on into a crease. Both are answers; brep-bench's
+  l-prism case takes the first.
+- 15 differ by 0.12 to 0.13 r^3 at one end of one round, four of them by a
+  swung corner besides. A round that reaches
+  the arc left by a fill rounded before it, where its rim carries on smoothly
+  and sharp, stops there in a flat step; Open CASCADE closes the end with a
+  spline patch. OpenKernel's volume is the step's exactly (one case worked
+  out by hand, to twelve digits). Neither is a rolling ball's answer.
+
+Still refused where Open CASCADE answers, of the 54: 31 are the fill and
+round at a corner, which Open CASCADE joins with a spline patch; 19 are on
+prisms whose plan angles are not square, and the four of them cut down to
+their fewest edges are two of the three edges of one corner, which the
+Boolean cannot always trace (edges that leave a vertex along the same curve:
+refused at 89, 80 and 135 degrees, rounded at 90, 60, 100 and 120); 4 are a
+run that ends where rounds swing about a sharp edge.
+
+brep-bench fillet category at a4e3fde6: nothing moved. Official adapter 50
+pass / 14 refused / 0 wrong; further constructors (private copy, not part of
+brep-bench) 63 / 1 / 0. No row's verdict differs from f0abb5ca's. None of the
+113 result files has faces lying on each other.
+
+Checked before the gates: whole workspace, all features, 1,427 tests, 0
+failed, 0 ignored; cargo fmt --check; clippy --release --workspace
+--all-targets -D warnings, and with --all-features; python/tests 340 passed,
+2 skipped; all 588 seen replay cases run again with a probe built from
+a4e3fde6, every verdict line as in the gated run and all 474 passes' STEP
+files byte for byte the same.
+
+Publication gates on a4e3fde6, base 4c8e65f4, one run from 06:01 to 07:33 on
+the 26th, free disk 89 GiB or more throughout. It was not interrupted; this
+lane's own test runs of later work held the shared cargo lock for a minute
+or so at a time between batches; no build or test of this lane's ran
+during the timed stages or the import post-checks. The published scripts were used with only paths, commits and
+tags changed, and the gate worktree named by its real path:
+
+- Control freeze: passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: passed at
+  the first attempt, 72 of 72 on both sides, fields equal.
+- Geometry controls with OCCT readback: passed.
+- Paired seen replay, 588 cases, 90 s deadline unchanged: baseline 474 pass,
+  candidate 474 pass, none gained, none lost. Holdouts were not opened.
+- Translated Sheets gate batches: 41 of 41 passed, the frozen source pins
+  among them (1,253 Rust tests in the core batches, 0 failed, 0 ignored;
+  another 127 in the fillet batch; python/tests 340 passed, 2 skipped).
+- The seven import post-checks, the 512-model paired audit among them: passed.
+
+Chamfers were not changed. A chamfer of the same two edges, fill and cut at
+a corner, still comes back made of two tools each as if alone: no faces
+lying on each other in six trials, the fill overhanging the cut at a real
+angle. Not examined further.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-4c8e65f4/ (scripts,
+logs, batch-logs), ~/openkernel-receipts/fillet-demo-20261224/candidate-a4e3fde6/ and
+differential/.
