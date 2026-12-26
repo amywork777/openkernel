@@ -1361,20 +1361,37 @@ two pockets with a land between them narrower than they reach are
 refused as well; an arc's rest is not asked.
 
 A fill and a round that meet at a vertex and turn a corner of the face
-between them are refused as `Unsupported` before any tool is made
-(`unlike_at_a_corner`). Each lies where the other would rest, the fill
-on what the round takes of the face and the round under the fill, and
-no third blend joins them as at a mixed corner of three. Rolled each on
-its own they left the fill standing out over the round's cut with its
-underside bare, and where the union met that underside along a line
-the fill only touches, the body came back with the underside and the
-face under it both whole, one on the other: valid by the kernel's check
-and by Open CASCADE's, with the right volume and too much area. Found
-by rounding random choices of the edges of random prisms and reading
-each result for two planar faces lying on each other back to back
-(`crates/model/tests/blend_mixed.rs` holds the refusal). Two such edges
-whose face turns the other way between them, more than half a turn, do
-not overlap and are left to end as they do alone.
+between them cannot be rolled side by side (`unlike_at_a_corner`). Each
+lies where the other would rest, the fill on what the round takes of the
+face and the round under the fill. Rolled each on its own they left the
+fill standing out over the round's cut with its underside bare, and
+where the union met that underside along a line the fill only touches,
+the body came back with the underside and the face under it both whole,
+one on the other: valid by the kernel's check and by Open CASCADE's, with
+the right volume and too much area. Found by rounding random choices of
+the edges of random prisms and reading each result for two planar faces
+lying on each other back to back. Two such edges whose face turns the
+other way between them, more than half a turn, do not overlap and are
+left to end as they do alone.
+
+Where the third edge of that corner is left sharp, the fill is made
+first (`fills_before_rounds`), in the pass that the odd edges of mixed
+corners are made in. It ends flat in the plane of the round's other face
+and leaves an arc there, at whose top the round's edge now ends. The
+round is then made on what is left of its edge and stops at that end in
+a flat step, its own section square to the edge, level with the top of
+the fill: the fill is whole, the round is whole as far as it goes, and
+the corner under the step stays sharp beside the fill. This is a choice
+among shapes: Open CASCADE instead carries the round on over the fill in
+a patch, and its solid differs from this one by 0.12 to 0.13 of the
+radius cubed in volume. The round at the foot of a wall inside an L
+with the fill up its inside edge, the fill at the foot of a boss with
+the rounds of its upright edges at corners from 45 to 120 degrees, and
+the rim of a pocket with the fills inside its corners, are each exact in
+volume and area (`crates/model/tests/blend_mixed.rs`). A fill that would
+have to go first at one corner and second at another, as the even edge
+of a mixed corner of three, is refused, and so is a round that must go
+first for a mixed corner of its own.
 
 A partial circular rim can run through a planar stop. For a concave
 rim the additive tool is first clipped to the stop planes, so the

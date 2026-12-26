@@ -3,7 +3,7 @@
 
 use openkernel_math::{Frame, Point3, Vec3};
 use openkernel_model::{
-    blend_edges, block, extrude, mass_properties, tessellate, unite, BlendError, FacetOptions,
+    blend_edges, block, extrude, mass_properties, subtract, tessellate, unite, FacetOptions,
     Profile, ProfileSide,
 };
 use openkernel_topo::{check, Body, EdgeId};
@@ -157,12 +157,15 @@ fn reentrant_primary_accepts_larger_and_smaller_rim_radii() {
 
 /// The upright edge inside the L is concave and the foot of either wall
 /// beside it is convex, and the two turn a corner of that wall. A fill
-/// rolled up the one and a round along the other, each as if alone, leave
-/// the fill standing out over what the round has cut, with its underside
-/// bare on the wall's plane, so the two are refused together, at the foot
-/// and at the top, while each is rounded alone.
+/// rolled up the one and a round along the other, each as if alone, would
+/// leave the fill standing out over what the round has cut, with its
+/// underside bare on the wall's plane. So the fill is made first, the
+/// whole height of the L, and ends flat on the level face in an arc. The
+/// level edge then begins at the end of that arc, the radius along from
+/// the corner, and its round stops there in a flat step, the section of
+/// the round, square to the edge. At the foot and at the top, either wall.
 #[test]
-fn a_fill_and_a_round_that_turn_a_corner_of_a_wall_are_refused() {
+fn a_fill_goes_before_a_round_that_turns_a_corner_of_a_wall_with_it() {
     let body = ell();
     for z in [0.0, 3.0] {
         let inside = Point3::new(2.0, 2.0, z);
@@ -171,18 +174,174 @@ fn a_fill_and_a_round_that_turn_a_corner_of_a_wall_are_refused() {
             .filter(|e| edges_at(&body, inside, Some((1, 2.0))).contains(e))
             .collect();
         assert_eq!(upright.len(), 1);
-        for level in edges_at(&body, inside, Some((2, z))) {
+        let level = edges_at(&body, inside, Some((2, z)));
+        assert_eq!(level.len(), 2);
+        for level in level {
             for r in [0.25, 0.6] {
+                let name = format!("level {z}, radius {r}");
                 assert!(blend_edges(&body, &upright, r).is_ok());
                 assert!(blend_edges(&body, &[level], r).is_ok());
-                match blend_edges(&body, &[upright[0], level], r) {
-                    Err(BlendError::Unsupported(_, what)) => assert_eq!(
-                        what,
-                        "a round and a fill that turn a corner of the face between them"
-                    ),
-                    other => panic!("{:?}", other.map(|b| b.faces().count())),
-                }
+                let done = blend_edges(&body, &[upright[0], level], r)
+                    .unwrap_or_else(|e| panic!("{name}: {e}"));
+                // The fill, the round and the step.
+                assert_eq!(done.faces().count(), 11, "{name}");
+                let (section, _) = spandrel(r);
+                let quarter = PI * r / 2.0;
+                // The fill adds its section for the height of 3 and the
+                // round takes its own from the end of the arc to the
+                // outer wall, 2 - r.
+                let volume = 36.0 + section * 3.0 - section * (2.0 - r);
+                assert_valid(&name, &done, volume);
+                // The fill covers a strip of each wall and widens both
+                // level faces; the round takes a strip of the level face
+                // and of the wall, and its section from the outer wall,
+                // which the step gives back.
+                let area = 72.0
+                    + (quarter - 2.0 * r) * 3.0
+                    + 2.0 * section
+                    + (quarter - 2.0 * r) * (2.0 - r);
+                let found = mass_properties(&done).unwrap().area;
+                assert!(
+                    (found - area).abs() < 1e-9 * area,
+                    "{name}: area {found} for {area}"
+                );
             }
         }
+    }
+}
+
+/// The straight edge of `body` whose middle is at a point.
+fn edge_at(body: &Body, x: f64, y: f64, z: f64) -> EdgeId {
+    let found: Vec<_> = (body.edges())
+        .filter(|&e| {
+            body.edge_ends(e).is_some_and(|ends| {
+                let [a, b] = ends.map(|v| body.position(v));
+                a.lerp(b, 0.5).distance(Point3::new(x, y, z)) < 1e-9
+            })
+        })
+        .collect();
+    assert_eq!(found.len(), 1);
+    found[0]
+}
+
+/// A boss 3 tall on a block 10 x 8 x 2. One wall of the boss stands on the
+/// line y = 2 from x = 3 to x = 7, and the wall that meets it at x = 3
+/// makes the angle `theta` with it inside the boss; its other corners are
+/// at (7, 5) and on the line y = 5.
+fn boss_on_a_block(theta: f64) -> Body {
+    let base = block(&Frame::at(Vec3::new(5.0, 4.0, 0.0)), 10.0, 8.0, 2.0).unwrap();
+    let p = |x: f64, y: f64| Point3::new(x, y, 2.0);
+    let lean = 3.0 * theta.cos() / theta.sin();
+    let sides = [(7.0, 2.0), (7.0, 5.0), (3.0 + lean, 5.0), (3.0, 2.0)]
+        .map(|(x, y)| ProfileSide::Line { to: p(x, y) });
+    let profile = Profile::new(p(3.0, 2.0), Vec3::Z, &sides).unwrap();
+    unite(&base, &extrude(&profile, Vec3::Z * 3.0).unwrap()).unwrap()
+}
+
+/// The fill at the foot of one wall of a boss and the round of the upright
+/// edge at its end, where the walls meet at any angle.
+///
+/// The fill ends in the plane of the other wall, cut aslant, so it is as
+/// long as its edge at the wall and longer or shorter out from it: by its
+/// centroid's distance from the wall over the tangent of the angle, taken
+/// as a volume. The round is that of a corner of the angle, whose section
+/// is `r^2 (cot(theta / 2) - (pi - theta) / 2)`, and stops in that section
+/// the radius above the block, level with the top of the fill.
+#[test]
+fn a_fill_at_the_foot_of_a_boss_goes_before_the_round_of_its_corner() {
+    for degrees in [45.0, 60.0, 75.0, 90.0, 105.0, 120.0_f64] {
+        let theta = degrees.to_radians();
+        let cot = theta.cos() / theta.sin();
+        let body = boss_on_a_block(theta);
+        let whole = mass_properties(&body).unwrap();
+        let foot = edge_at(&body, 5.0, 2.0, 2.0);
+        let upright = edge_at(&body, 3.0, 2.0, 3.5);
+        for r in [0.3, 0.6] {
+            let name = format!("corner of {degrees} degrees, radius {r}");
+            let done =
+                blend_edges(&body, &[foot, upright], r).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(done.faces().count(), 14, "{name}");
+            let (fill, centroid) = spandrel(r);
+            let half = 1.0 / (theta / 2.0).tan();
+            let round = r * r * (half - (PI - theta) / 2.0);
+            let volume = whole.volume + fill * (4.0 + centroid * cot) - round * (3.0 - r);
+            assert_valid(&name, &done, volume);
+            // The fill covers a strip of its wall and a wider one of the
+            // block, both cut aslant with it, and its ends widen the walls
+            // beside: one square, one aslant. The round takes a strip of
+            // each of its walls and its section from the top of the boss,
+            // which the step gives back.
+            let area = whole.area - r * 4.0 - (r * 4.0 + r * r * cot / 2.0)
+                + PI * r / 2.0 * 4.0
+                + r * r * cot * (PI / 2.0 - 1.0)
+                + fill
+                + fill / theta.sin()
+                + (3.0 - r) * ((PI - theta) * r - 2.0 * r * half);
+            let found = mass_properties(&done).unwrap().area;
+            assert!(
+                (found - area).abs() < 1e-9 * area,
+                "{name}: area {found} for {area}"
+            );
+        }
+    }
+}
+
+/// A fill between two rounds, the foot of a boss's wall and both upright
+/// edges at its ends, and a round between two fills, the rim of a pocket
+/// along one wall and both upright edges inside it at the ends of that
+/// wall. Every fill goes first and every round stops in a step at it.
+#[test]
+fn fills_go_before_the_rounds_at_both_ends_of_an_edge() {
+    let body = boss_on_a_block(PI / 2.0);
+    let whole = mass_properties(&body).unwrap();
+    let chosen = [
+        edge_at(&body, 5.0, 2.0, 2.0),
+        edge_at(&body, 3.0, 2.0, 3.5),
+        edge_at(&body, 7.0, 2.0, 3.5),
+    ];
+    for r in [0.3, 0.7] {
+        let name = format!("boss, radius {r}");
+        let done = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(done.faces().count(), 16, "{name}");
+        let (section, _) = spandrel(r);
+        let strip = PI * r / 2.0 - 2.0 * r;
+        assert_valid(
+            &name,
+            &done,
+            whole.volume + section * 4.0 - 2.0 * section * (3.0 - r),
+        );
+        let area = whole.area + strip * 4.0 + 2.0 * section + 2.0 * strip * (3.0 - r);
+        let found = mass_properties(&done).unwrap().area;
+        assert!(
+            (found - area).abs() < 1e-9 * area,
+            "{name}: area {found} for {area}"
+        );
+    }
+    // A pocket 4 x 3 and 1.5 deep in the top of a block 10 x 8 x 4.
+    let base = block(&Frame::at(Vec3::new(5.0, 4.0, 0.0)), 10.0, 8.0, 4.0).unwrap();
+    let cut = block(&Frame::at(Vec3::new(5.0, 3.5, 2.5)), 4.0, 3.0, 3.0).unwrap();
+    let body = subtract(&base, &cut).unwrap();
+    let whole = mass_properties(&body).unwrap();
+    let chosen = [
+        edge_at(&body, 5.0, 2.0, 4.0),
+        edge_at(&body, 3.0, 2.0, 3.25),
+        edge_at(&body, 7.0, 2.0, 3.25),
+    ];
+    for r in [0.3, 0.7] {
+        let name = format!("pocket, radius {r}");
+        let done = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(done.faces().count(), 16, "{name}");
+        let (section, _) = spandrel(r);
+        let strip = PI * r / 2.0 - 2.0 * r;
+        let volume = whole.volume + 2.0 * section * 1.5 - section * (4.0 - 2.0 * r);
+        assert_valid(&name, &done, volume);
+        // Each fill widens the top by its section and covers as much of
+        // the pocket's floor; each step is a section more.
+        let area = whole.area + 2.0 * strip * 1.5 + strip * (4.0 - 2.0 * r) + 2.0 * section;
+        let found = mass_properties(&done).unwrap().area;
+        assert!(
+            (found - area).abs() < 1e-9 * area,
+            "{name}: area {found} for {area}"
+        );
     }
 }
