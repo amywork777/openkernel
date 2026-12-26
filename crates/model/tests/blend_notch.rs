@@ -144,3 +144,97 @@ fn a_round_of_any_size_runs_clean_into_the_wall_of_the_notch() {
         }
     }
 }
+
+/// The integral of `f` from `a` to `b` by the tanh-sinh rule, which is
+/// not put out by an integrand that goes like a square root at an end.
+fn integral(f: impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
+    let h = 1.0 / 64.0;
+    (-230..=230)
+        .map(|k| {
+            let t = h * f64::from(k);
+            let u = PI / 2.0 * t.sinh();
+            let x = (a + b) / 2.0 + (b - a) / 2.0 * u.tanh();
+            let weight = (b - a) / 2.0 * h * PI / 2.0 * t.cosh() / (u.cosh() * u.cosh());
+            if a < x && x < b {
+                weight * f(x)
+            } else {
+                0.0
+            }
+        })
+        .sum()
+}
+
+/// How far under the top the round of the notch's rim reaches, `rho` from
+/// the notch's axis: its ball rolls with its centre `NOTCH + r` out.
+fn rim_depth(rho: f64, r: f64) -> f64 {
+    r - (r * r - (NOTCH + r - rho) * (NOTCH + r - rho))
+        .max(0.0)
+        .sqrt()
+}
+
+/// The angle about the notch's axis, at `rho` from it, between the wall
+/// and the ball of the upright edge's round. The ball stands `r` in from
+/// the wall and `r` out from the notch.
+fn beside_upright(rho: f64, off: f64, r: f64) -> f64 {
+    let out = NOTCH + r;
+    let cosine = (rho * rho + out * out - r * r) / (2.0 * rho * out);
+    (((r - off) / out).asin() - cosine.min(1.0).acos() + (off / rho).asin()).max(0.0)
+}
+
+/// The round of the notch's rim and the round of the upright edge where
+/// the notch meets the wall, each alone and both together.
+///
+/// Both balls touch the notch, and the two rounds pass through each other
+/// where both are tangent to it: a point where the torus of one and the
+/// cylinder of the other touch, at which the curve they meet in has to
+/// stop. About the notch's axis each round is an integral over the
+/// distance from the axis: the rim's round takes `rim_depth` under the
+/// top, all the way round to the wall, and the upright edge's takes all
+/// the height between the wall and its ball. Together they take the sum
+/// less what both take, the rim's depth between the wall and the ball.
+#[test]
+fn the_rim_of_the_notch_and_the_upright_edge_beside_it() {
+    let [_, _, c] = BLOCK;
+    for off in [-1.0, 0.0, 0.5, 1.0] {
+        let body = notched(off);
+        let whole = mass_properties(&body).unwrap().volume;
+        let half = (NOTCH * NOTCH - off * off).sqrt();
+        let rim = edge_at(&body, AT, 0.0, c);
+        let upright = edge_at(&body, AT + half, 0.0, c / 2.0);
+        for r in [0.1, 0.3, 0.5847, 0.810943, 1.3] {
+            let name = format!("axis {off} in from the wall, radius {r}");
+            let rounded = |edges: &[EdgeId], faces: usize| {
+                let done = blend_edges(&body, edges, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+                assert!(check(&done).is_empty(), "{name}");
+                assert_eq!(done.faces().count(), faces, "{name}: {} edges", edges.len());
+                whole - mass_properties(&done).unwrap().volume
+            };
+            let out = NOTCH + r;
+            // Where the upright edge's ball rests on the wall.
+            let rest = (out * out - (r - off) * (r - off) + off * off).sqrt();
+            let by_rim = integral(
+                |rho| rim_depth(rho, r) * (PI + 2.0 * (off / rho).asin()) * rho,
+                NOTCH,
+                out,
+            );
+            let by_upright = c * integral(|rho| beside_upright(rho, off, r) * rho, NOTCH, rest);
+            let by_both = integral(
+                |rho| rim_depth(rho, r) * beside_upright(rho, off, r) * rho,
+                NOTCH,
+                out.min(rest),
+            );
+            let found = [
+                rounded(&[rim], 9),
+                rounded(&[upright], 9),
+                rounded(&[rim, upright], 10),
+            ];
+            let want = [by_rim, by_upright, by_rim + by_upright - by_both];
+            for k in 0..3 {
+                assert!(
+                    (found[k] - want[k]).abs() < 1e-9,
+                    "{name}: {found:?} for {want:?}"
+                );
+            }
+        }
+    }
+}

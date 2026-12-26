@@ -965,6 +965,18 @@ an edge on it may have one vertex and still cover the curve's whole domain.
 A ring that touches a rod from outside cuts a groove in it that closes to
 nothing at the point: one material region and one vertex with two fans.
 
+Which of the four ways a curve has come by is not asked of its last steps.
+Beside the point the surfaces lie so close together that a point found on
+both may be as far off the curve as it is from the touch, and the
+direction found there is no better. It is asked of the nearest point
+found, the seed among them, that is clear of the touch by a ten-thousandth
+of the least radius of curvature there: over the one step from that point
+the curve turns little, so it is close to an arc of a circle, which meets
+its chord at the same angle at both ends. The round of a notch's rim and
+the round of the upright edge beside it, a ring and a rod of one radius
+with the rod's axis through the ring's spine, cross like that where both
+touch the notch.
+
 The point is one of both surfaces. A spline's distance is measured, past
 its own edge, from the plane it has there, and is nothing all over that
 plane, so a curve followed past the edge of a spline ends where the normals

@@ -1578,6 +1578,13 @@ const DEPTH: usize = 14;
 /// The cosine of the most a curve may turn in one step along it.
 const COS_TURN: f64 = 0.995;
 
+/// How far from a touch a point of the intersection must be, as a part of
+/// the least radius of curvature there, for the direction of the curve
+/// through it to be known. Nearer, the surfaces lie so close together
+/// that a point found on both may be as far off the curve as it is from
+/// the touch.
+const CLEAR: f64 = 1e-4;
+
 /// The intersection curves of `a` and `b` that pass through a window of
 /// `a`'s parameters.
 ///
@@ -1996,13 +2003,14 @@ impl Tracer<'_> {
     }
 
     /// Ends a curve that can be followed no further because it has come to
-    /// where the surfaces touch: `points` were found on the way there, with
-    /// `p` the last of them and `t` the direction in which it is left.
+    /// where the surfaces touch: `points` were found on the way there from
+    /// `seed`, with `p` the last of them and `t` the direction in which it
+    /// is left.
     fn arrive(
         &self,
+        seed: Point3,
         points: &mut Vec<Point3>,
-        p: Point3,
-        t: Vec3,
+        (p, t): (Point3, Vec3),
         reach: f64,
         touches: &mut Vec<Touch>,
     ) -> Result<(), IntersectError> {
@@ -2010,9 +2018,28 @@ impl Tracer<'_> {
         let Contact::Crossing(ways) = touch.contact else {
             return Err(IntersectError::Singular);
         };
+        // Close to a touch the surfaces lie so near each other that a
+        // point found on both may be as far off the curve as it is from
+        // the touch, and the direction found there is no better. The way
+        // the curve arrives is told by the nearest point found that is
+        // well clear of the touch: over the one step from there the curve
+        // turns little, so it is close to an arc of a circle, which meets
+        // its chord at the same angle at both ends. The direction at the
+        // last point is used only where no point is clear.
+        let clear = (std::iter::once(&p).chain(points.iter().rev()))
+            .chain(std::iter::once(&seed))
+            .find(|q| q.distance(touch.point) >= CLEAR * touch.radius);
+        let arriving = clear
+            .and_then(|&q| {
+                let chord = (touch.point - q).normalized()?;
+                let left = self.tangent(q).ok()?;
+                let left = if left.dot(chord) < 0.0 { -left } else { left };
+                (chord * (2.0 * chord.dot(left)) - left).normalized()
+            })
+            .unwrap_or(t);
         let back = (ways.into_iter())
             .flat_map(|w| [w, -w])
-            .find(|w| w.dot(t) <= -COS_TURN)
+            .find(|w| w.dot(arriving) <= -COS_TURN)
             .ok_or(IntersectError::Singular)?;
         // The points found close to the touch are known the less well the
         // closer they are, and say nothing the touch does not.
@@ -2233,7 +2260,7 @@ impl Tracer<'_> {
             // Shorten the step until the curve turns little over it.
             let (q, tq, to) = loop {
                 if h < 1e-9 * self.size {
-                    self.arrive(&mut points, p, t, 1e-5 * self.size, touches)?;
+                    self.arrive(seed, &mut points, (p, t), 1e-5 * self.size, touches)?;
                     return Ok((points, false));
                 }
                 let predicted = p + t * h;
@@ -2258,7 +2285,7 @@ impl Tracer<'_> {
                         Err(_) if leaving => None,
                         Err(_) => {
                             let reach = (4.0 * h).max(1e-5 * self.size);
-                            self.arrive(&mut points, p, t, reach, touches)?;
+                            self.arrive(seed, &mut points, (p, t), reach, touches)?;
                             return Ok((points, false));
                         }
                     };
@@ -3301,6 +3328,57 @@ mod tests {
         let found = curves(&a, &b, WIDE);
         assert!(matches!(found[..], [Curve::Line(_), Curve::Line(_)]));
         assert_on_both(&found, &a, &b);
+    }
+
+    #[test]
+    fn a_curve_that_comes_to_a_touch_ends_there_whatever_its_last_steps_say() {
+        // The round of a rim, a ring, and the round of an upright edge
+        // that ends on the rim, a cylinder of the same radius with its
+        // axis through the ring's spine. They touch at the two points
+        // level with the spine that are nearest to the ring's axis and
+        // farthest from it, and cross along two loops through both: four
+        // curves, each from one touch to the other. Beside a touch the
+        // two lie so close together that the last steps of a curve on its
+        // way there tell nothing of its direction.
+        for (major, r) in [(6.614943, 0.810943), (3.397, 0.3), (6.3887, 0.5847)] {
+            for turn in [0.0, 0.2764, 1.0, 2.5, 4.0_f64] {
+                let name = format!("ring {major}, radius {r}, turned {turn}");
+                let out = Vec3::new(turn.cos(), turn.sin(), 0.0);
+                let centre = Vec3::new(16.669, -1.0, 7.703057);
+                let spine = centre + out * major;
+                let ring: Surface = Torus::new(centre, Vec3::Z, major, r, Vec3::X)
+                    .unwrap()
+                    .into();
+                let rod: Surface = Cylinder::new(spine - Vec3::Z * spine.z, Vec3::Z, r, -Vec3::Y)
+                    .unwrap()
+                    .into();
+                let touches = [spine - out * r, spine + out * r];
+                let window = [
+                    Interval::new(0.0, TAU),
+                    Interval::new(spine.z - 2.0 * r, spine.z + 2.0 * r),
+                ];
+                let found = contour(&rod, &ring, window).unwrap_or_else(|e| panic!("{name}: {e}"));
+                assert_eq!(found.len(), 4, "{name}");
+                for curve in &found {
+                    let Curve::Intersection(curve) = curve else {
+                        panic!("{name}: expected an intersection curve");
+                    };
+                    assert!(!curve.is_closed(), "{name}");
+                    let domain = curve.domain();
+                    let ends = [curve.point(domain.low), curve.point(domain.high)];
+                    let at = |k: usize, end: usize| ends[end].distance(touches[k]) < 1e-9;
+                    assert!(
+                        at(0, 0) && at(1, 1) || at(1, 0) && at(0, 1),
+                        "{name}: {ends:?}"
+                    );
+                    for i in 0..=200 {
+                        let p = curve.point(domain.at(f64::from(i) / 200.0));
+                        assert!(rod.signed_distance(p).abs() < 1e-11, "{name}");
+                        assert!(ring.signed_distance(p).abs() < 1e-11, "{name}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
