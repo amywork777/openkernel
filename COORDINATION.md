@@ -6482,3 +6482,49 @@ changes a pinned file and passes no more cases.
 Receipts, outside git: ~/openkernel-receipts/workflows-20261224/ and
 ~/openkernel-receipts/workflow-gates/ (logs, and logs-38141f5e for the first
 run).
+
+## The rest of issue 1, on main · 2026-12-25
+
+f028a02b is on main, a fast-forward of f2db0a81, in four commits. All 35 calls
+of the script in issue 1 now give a solid, and each one's STEP is one valid
+solid in OCCT, with volume and area matching.
+
+- A torus that touches a cylinder at exactly one point is cut (geom/touch.rs,
+  the node in boolean/arrange.rs). The solid is a general body, pinched at one
+  vertex. STEP gets a vertex for each fan of faces there (step/write/pinched.rs).
+- A round or chamfer that ends on a round wall stops on that wall's surface
+  carried on past the edge, unless the wall has a chosen edge of its own at
+  that vertex (blend/mitre.rs). In a chain this used to cut a flat bite of
+  about 0.06 mm3 with no error, and our own check had the same mistake.
+- Python entities have radius and radii. is_valid() is true only for one
+  manifold solid with complete edges, and problems() says why when it is not.
+
+Suites: classic 431/453 (18 cases added), S-curve 475/475, thin wall 270/288.
+No verdict was lost.
+
+Gates, all on f028a02b over f2db0a81: control freeze, imports and geometry; the
+paired replay (588 cases, none lost, two gained, both timeouts of the base); 41
+of 41 batches; the seven import post-checks. The published scripts were used
+with only paths, commits and tags changed. The run was not in one piece: it was stopped in batch 25 when the
+session waiting on it timed out, and in the import checks when the Mac
+hibernated and filled the disk. Each time the interrupted step ran again from
+its start, and steps that had passed were kept.
+
+Two earlier full runs are NOT passes:
+
+- b05e950d stopped at the import controls. One of 72 volumes differed in its
+  16th digit, from evaluating a point another way in touch_at_vertex.
+- 7d4d5f39 stopped at the paired audit of 512 models. Five rows differed: the
+  rule for an edge that ends where its curve closes (Body::interval_on) also
+  reached imported curves. It now holds for intersection curves only.
+
+Left open by that: an edge on an imported closed spline that ends at the seam
+can still be given the wrong end of the spline. The rule moved the faults of
+kicad-ef13b639f5dbd8dd from 10 to 4, but it changes the 512-model baseline.
+
+One assertion in crates/model/tests/blend_rim.rs changed: the inward corner of
+a dart gets the swung round at every size, where it used to vary.
+
+Receipts, outside git: ~/openkernel-receipts/workflows-20261224/ (leftovers6)
+and ~/openkernel-receipts/workflow-gates/ (logs, logs-7d4d5f39-failed,
+logs-b05e950d-failed).
