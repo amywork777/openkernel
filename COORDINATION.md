@@ -7173,3 +7173,153 @@ Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-4f978e25/ (scripts,
 logs, batch-logs, import-post, replay-results),
 ~/openkernel-receipts/fillet-demo-20261224/candidate-df426943/ and
 differential/ (curved/ for the second trial).
+
+## Fillets: a fill before the round it turns a corner with, like edges made together, a ball behind its corner, every gate passed, 2026-12-26 (tenth entry)
+
+Fable. 0d25ecc8 on base 4f978e25 (origin/main, unchanged at the fetch made
+before the gates), four commits after the ninth entry's. Every publication
+gate passed on 0d25ecc8, as set out below. Not pushed: see the end.
+
+Each is general; no tolerance or guard was relaxed.
+
+- A ball behind its corner, a round beside a notch, a tool clear of a curved
+  wall (775fa83b, crates/model/src/blend.rs). Three rounds at a corner of
+  three planes far from square meet in a ball whose centre lies beyond one of
+  the three planes across the edges; the corner piece is now cut from the six
+  planes whichever side the ball falls (`Corner::tool_past`). Test: a box
+  slanted 9 ways in plan and 4 in rise, 10 faces each, volume and area by
+  hand to one part in a billion. The round of an edge a notch cuts in two is
+  not bridged across the notch where another chosen edge ends at the gap. A
+  round that ends on the curved wall of a notch is run one step past the
+  first place it is clear of the wall and looked at again there: this is the
+  hair-wide step the ninth entry found on main. Tests: the pieces of an edge
+  a notch cuts and the upright edge beside it, the rim of the notch and that
+  edge, 120 radii into the wall of three notches, a holed block turned eight
+  ways; volumes and areas against integrals worked independently, 1e-9.
+- The way a curve comes to a touch is told by a point clear of it (ee2d1a90,
+  crates/geom/src/intersect.rs). Where two surfaces touch at a point and
+  cross there, the curve that arrives was matched to its way out by its last
+  step's direction, which within 1e-4 of the touch's radius of curvature is
+  noise; it is now told by the chord from the nearest point clear of that,
+  the seed itself if no step is. Unit test: a ring and a rod at three sizes
+  and five turns, four curves each from one touch to the other; it fails on
+  the code before.
+- A fill goes before the round it turns a corner with (e45340c9,
+  `fills_before_rounds`). This is the shape Amy chose for the corner the
+  eighth and ninth entries left refused: the fill is made first, whole; the
+  round is made on what is left of its edge and stops in a flat step at the
+  top of the fill. Open CASCADE makes a patch over the fill instead; its
+  solid differs from this one by 0.12 to 0.13 of the radius cubed at the
+  corner of a wall and about 0.3 at the foot of a boss. Tests: the corner of
+  a wall in an L, the foot of a boss at corners from 45 to 120 degrees, a
+  fill between two rounds and a round between two fills; volume and area by
+  hand, 1e-9.
+- An edge that goes first takes the like edges it meets with it (0d25ecc8,
+  `met_alike`). Found after the commit above, by a new reading of the trial:
+  each edge in turn is left out of a choice, and what it adds, taken with Open
+  CASCADE's solid for the same choice, is held against what it adds alone. Two
+  fills that meet where a third edge is left sharp were joined in a mitre when
+  made together and not when one of them went first: the other, made in the
+  second pass on what was left of its edge, stopped a radius short of the
+  corner in a flat end, a valid solid 0.119 of the radius cubed from the one
+  the two make alone where they mitre and 0.139 where they swing. That was so
+  on main too, of the odd edge of a mixed corner: two of the 400 prisms had it
+  at e1eb4b2a and df426943 (numbers 132 and 202, 25 and 24 faces for Open
+  CASCADE's 24 and 23). Like edges that meet so now go first together; an edge
+  that would have to go first at one corner and second at another is refused.
+  Tests: a pocket's upright fill with the fill of its floor and the rim beside
+  it, with one rim and with both; the fills at the feet of two walls of a boss
+  with the round of an upright edge; by hand, 1e-9.
+
+The 400 random prisms and blocks, at 0d25ecc8: 381 rounded by both, 3 refused
+here and rounded by Open CASCADE, 2 by neither, 14 by OpenKernel alone (353 /
+31 / 16 / 0 at df426943). All 395 read back valid, one solid; none has faces
+lying on each other. Of the 353 rounded before, 351 are unchanged in volume
+and faces and two (132 and 202) changed as above and now have Open CASCADE's
+volume and faces. The 42 new ones are all the fill and round at a corner. In
+the 95 that differ from Open CASCADE's solid, each edge was left out in turn
+(1,038 solids in each kernel, 926 steps measured in both): every change in the
+difference is nothing, or one of the known amounts or a sum of them (the swing
+for the mitre, 0.0206; the step for the patch, 0.121 to 0.123 or 0.132 to
+0.133 at a wall and 0.297 to 0.307 at a boss), and none is within 0.0008 of
+the amount a stop short of a corner makes. The five still refused: two edges
+odd at mixed corners that meet a third, twice, and a radius too large for an
+edge, which Open CASCADE rounds; an edge that goes first at one corner and
+second at another, and a face too narrow for the ball, which it refuses too.
+
+The 400 bodies with curved faces: 388 / 4 / 1 / 7 (379 / 13 / 5 / 3 at
+df426943). Gained: three notches (two bridged, one where rounds touch), the
+corner far from square, and nine studs with a fill and a round at a corner,
+four of which Open CASCADE refuses. No case rounded before changed. On the
+studs the round of a straight edge stops flat where the fill reaches along
+it, and the round of the stud's rim in the axial plane through the line the
+fill touches the stud along; what each adds over the same round alone was
+worked out apart, by quadrature and in closed form, and agrees to the six
+figures compared (0.113027, 0.093957, 0.112163, 0.113271 and 0.102729,
+0.123734 of the radius cubed). Still refused where Open CASCADE answers: a
+ball that rests on two planes and a cylinder (2), a stud with every edge
+chosen, a stud where an edge is taken away by the first pass.
+
+Found and not mended, on main since before this lane: two fills at the feet
+of two walls of a boss swing round the corner between them at three corners
+of a boss in four and are refused at the fourth ("rounds about a sharp edge
+that do not close"), by the order of the fins: the Euler operator that cuts
+the swing out of the top of the block leaves the block's outline on the
+wrong side of the cut. Every refusal of that kind is honest, but a whole
+ring of fills round a foot is rounded with creased corners only because the
+swing fails there and the rim's own way takes over; mended alone, the swing
+succeeds and the ring's corners change shape (crates/model/tests/blend_rim.rs
+holds the creases). The mend is on a branch (swing-ring, 79cc9a87), with
+the ring offered to the rim's way first; a ring that reaches the second of
+two passes still swings there. Whether such corners swing or crease is one
+decision to make for all of them, and it has not been made.
+
+brep-bench fillet category at 0d25ecc8: nothing moved. Official adapter 50
+pass / 14 refused / 0 wrong; further constructors (private copy, not part of
+brep-bench) 63 / 1 / 0. No row's verdict, volume, area or face count differs
+from e45340c9's, and one row differs from df426943's in the last digits only
+(corner-cut-block-every-edge-rounded, volume 2714.36463351165 for ...166,
+area 1120.57762264297 for ...298).
+
+Checked before the gates: whole workspace, all features, 1,443 tests, 0
+failed, 0 ignored; cargo fmt --check; clippy --release --workspace
+--all-targets -D warnings, and with --all-features; python/tests 340 passed,
+2 skipped; all 588 seen replay cases run again with a probe built from
+0d25ecc8, every verdict as in the gated run of df426943 and all 950 output
+files byte for byte the same.
+
+Publication gates on 0d25ecc8, base 4f978e25, one run from 15:30 to 17:01 on
+the 26th, free disk 80 GiB or more throughout. It was not interrupted. This
+lane built and ran three of its own test files twice, two jobs wide, for
+about two minutes while batches 1 to 3 ran; no build or test of this lane's
+ran during the timed stages, after the third batch, or during the import
+post-checks. The published scripts were used with only paths, commits and
+tags changed, and the gate worktree named by its real path:
+
+- Control freeze: passed.
+- Imported-Boolean comparisons, 72 rows, 15 s deadline unchanged: passed at
+  the first attempt, 72 of 72 on both sides, fields equal.
+- Geometry controls with OCCT readback: passed.
+- Paired seen replay, 588 cases, 90 s deadline unchanged: baseline 474 pass,
+  candidate 474 pass, none gained, none lost. Holdouts were not opened.
+- Translated Sheets gate batches: 41 of 41 passed, the frozen source pins
+  among them (1,443 Rust tests across the batches, 136 of them in the fillet
+  batch, 0 failed, 0 ignored; python/tests 340 passed, 2 skipped).
+- The seven import post-checks, the 512-model paired audit among them:
+  passed; every case field equal to the baseline's but runtime and worktree
+  root, no match lost.
+
+Not pushed. The session's permission mode declined the push of the ninth
+entry's commits to main, and that was not worked round; df426943 with the
+ninth entry, and the four commits and this entry above them, wait on Amy's
+word. origin/main is still 4f978e25.
+
+Parasolid on the fill and round at a corner: Amy allowed up to four Onshape
+calls to measure it. None was made: the session's permission mode declined
+the call that reads the credentials, and that was not worked round. The
+script is ready and makes one call.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-4f978e25-run2/
+(scripts, logs, batch-logs, import-post, replay-results),
+~/openkernel-receipts/fillet-demo-20261224/candidate-0d25ecc8/ and
+differential/ (curved/ for the second trial, locality/ for the scan).
