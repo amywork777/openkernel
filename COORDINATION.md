@@ -7323,3 +7323,75 @@ Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-4f978e25-run2/
 (scripts, logs, batch-logs, import-post, replay-results),
 ~/openkernel-receipts/fillet-demo-20261224/candidate-0d25ecc8/ and
 differential/ (curved/ for the second trial, locality/ for the scan).
+
+## Fillets: the tenth entry's commits published; Parasolid asked about the fill and round at a corner and about like blends round a sharp edge, 2026-12-26 (eleventh entry)
+
+Fable. Amy allowed the push the tenth entry was waiting on: origin/main went
+from 4f978e25 to 4dccf27a by fast-forward, df426943 with the ninth entry, the
+four commits gated at 0d25ecc8 and the tenth entry. Nothing of the kernel has
+changed since; this entry is words only.
+
+Parasolid, through Onshape, by Amy's leave (up to four calls; one was made,
+status 200, the evaluate endpoint's remaining header 100 after it). One
+FeatureScript evaluation in the empty studio: 21 bodies built, measured and
+deleted, nothing stored. opFillet was given `entities` and `radius` and
+nothing else; volume by evVolume at high accuracy; edges chosen by a point on
+them. Two bodies in millimetres, radius 5: an L (a block 40 x 40 x 20 less
+the corner x > 20, y > 20) and a boss (a block 20 x 20 x 10 on the middle of
+one 40 x 40 x 10). The same bodies, edges and order were then given to
+OpenKernel at 0d25ecc8 and to Open CASCADE.
+
+Like blends that meet round a sharp edge of the other kind. Parasolid joins
+them in a mitre, each carried on until it meets the other, wherever asked:
+the two rounds at the top of the L's inside corner, two and three edges of
+the boss's foot, and the whole ring of four. Every volume is the straight
+runs and (5/3 - pi/2) of the radius cubed a corner, to the eight figures its
+measure gives. Open CASCADE makes the same solids. OpenKernel makes the ring
+the same; at the L it swings the rounds about the upright edge instead (a
+torus, 0.0206 of the radius cubed from the mitre); the two and three edges
+of the foot it refuses ("rounds about a sharp edge that do not close"). So
+both other kernels crease at every such corner, and the decision the tenth
+entry left open has its measurement. The mend on swing-ring stays held until
+Amy says.
+
+A fill and a round at a corner where the third edge is left sharp. Parasolid
+does not make what this lane made in e45340c9. It makes first, whole, the
+edge that is the odd one of the three at the corner, whichever kind it is:
+the fill at the L's corner (one inside edge, two outside), the round of the
+upright edge at the boss's foot (one outside, two inside). The other blend
+is then run along its own edge and on round the arc the first one left, as a
+torus, and past the end of that arc until the wall beside it cuts it off; no
+flat step is made across the blend. Worked out by quadrature for that shape:
+23956.436375 for the L against 23956.436375 measured, 20097.214084 for the
+boss against 20097.214097, and the torus's area 121.246329 against
+121.246334 and 121.246334. OpenKernel makes the fill first in both and stops
+the round in a flat step at the fill: 0.563 of the radius cubed more than
+Parasolid at the L, 0.134 less at the boss. Open CASCADE's patch is 0.441
+more at the L and 0.441 less at the boss. So here all three differ, and
+what Amy chose is not what Parasolid does. Asked for the fill and then, in a
+second operation, the round and the fill's arc together, OpenKernel makes
+all of Parasolid's solid but the run past the arc's end (it stops there
+flat, 0.151 of the radius cubed from it).
+
+Where all three edges of such a corner are chosen, at once: the three
+kernels agree to the last figure or two (L at radius 5 and 2, the boss with
+two foot edges and the upright between, the boss with all eight), which is
+the odd edge first and the others swung round it.
+
+In two operations Parasolid as called (no setting but the two named)
+carried the two rounds of the L round the fill's arc though only the two
+straight edges were named, the same solid as all three at once; it refused
+the second operation at the boss's foot in both orders (foot edge then
+upright, upright then foot edge). OpenKernel answers all three with flat
+steps; Open CASCADE chains along tangent edges of itself and refuses one.
+The two rounds of the L and then the fill: three different solids, Open
+CASCADE's 0.005 of the radius cubed from Parasolid's and OpenKernel's 0.107.
+
+Onshape calls by this lane not in REFEREE.md's table: eight on the 24th (the
+teddy bear) and the one above.
+
+Receipts, outside git:
+~/openkernel-receipts/fillet-demo-20261224/parasolid-corner/ (the script and
+the FeatureScript it sends, calls.json with status and remaining header
+only, parasolid-corner.json, the two other kernels' runs under local/, and
+compare.txt with the three side by side).
