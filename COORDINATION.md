@@ -7517,3 +7517,85 @@ import post-checks and replay results);
 logs/bench-run-96daf0b9.log for the bench; the trials and scans under
 /tmp/ok-m12/fuzz/run-96daf0b9, /tmp/ok-m12/fuzz2/run-96daf0b9 and
 /tmp/ok-m13.
+
+## Fillets: a run ends as a lone edge does; found by trying the crease, 2026-12-28 (thirteenth entry)
+
+Fable. Nothing new from Amy since the twelfth entry. The crease still
+waits on her answer about the bench case, the smooth-run question on hers
+about one more Onshape call, and no Onshape call has been made.
+
+How it was found. To have the crease's cost ready for Amy I ran both random
+trials with the swings switched off, from a scratch build with a switch in
+it that was never committed. Seven of the 400 prisms then stood a little
+off Open CASCADE in a way no corner accounts for: by 0.0479 of the radius
+cubed, half of `5/3 - pi/2`, with two faces too many. Left one edge out at a
+time, each came down to two rounds that meet round a sharp edge where one
+of them is the last edge of a run (the round of a top edge that has gone
+round the arc a fill left). The lone edge was mitred. The run was not: it
+ended square at the vertex, and the plane the two were to meet in stood
+bare between them. A valid solid, and not the blend.
+
+That is not the crease's fault alone. With swings on the same path is
+taken wherever the sharp edge between the two leans, since a leaning edge
+is mitred and never swung. On main's own code, a slot with one leaning
+wall: the round along that wall's top took 0.0721 of the radius cubed less
+when the round it meets was a run than when it was a lone edge, and left a
+face more. And a run that ends alone at a leaning wall stopped square
+there, 0.0064 off, where a lone edge is cut off in the wall's plane; with
+the wall leaning the other way it was refused for want of room. The random
+trials have no leaning walls, which is why they never showed it.
+
+a9286734. How a lone straight edge ends (short of a swing or a ball, run
+on, cut off in a wall's plane, mitred) is one function now, and the last
+straight edge of a run among flat faces uses it. The run's own tool stops
+flat a little short of the vertex and a piece of a lone edge's tool is
+joined on to it there, with the section between the two faces, and is cut
+off by itself. At a round wall a run ends as it did. One test, the slot at
+five leans and two radii: what the leaning wall's round takes in volume,
+area and faces is the same whether the round it meets is a lone edge or a
+run, and what the fill and the turn round it take is the closed form for
+square walls. Neither number comes from another kernel.
+
+A fault of mine on the way, caught before any commit. The first version
+ran the run's whole tool on past the vertex and cut it with the mitre's
+plane, as a lone edge's tool is cut. A run turns: on a boss whose foot is
+one run round three sides (prism 88, swings off) the plane's far side held
+the run's own first stretch, and the cut took it, 1.39 of the radius cubed,
+again a valid solid. The leave-one-out comparison against the swing showed
+it. Hence the piece cut off by itself.
+
+What it changes on main: nothing the trials or the bench can see. Prisms
+392 of 400 answered and curved 386 of 400, every volume and face count as
+at 96daf0b9; the private replay's 588 rows the same but for their times,
+474 pass; bench 50 pass, 14 refused, 0 wrong with the official adapter and
+63, 1, 0 with my constructors (Open CASCADE 43); python 340 passed, 2
+skipped.
+
+What it says about the crease, which is still not made. With swings off
+and this fix, 337 of the 378 prisms both kernels answer agree with Open
+CASCADE in volume and in faces, for 283 with swings on, and every one of
+the other 41 is a fill and a round at a corner or two of them (0.43 to
+0.44, 0.87 to 0.88 of the radius cubed), where main follows Parasolid. The
+same eight are refused. The curved trial has no swing in it and does not
+change. So the crease is made by no longer finding swings, the existing
+mitre does the rest, and the twelve tests and the bench case named in the
+twelfth entry are what stands in the way. Branch `crease` holds nothing;
+`swing-ring` is still held.
+
+Gates, on a9286734 over base 797f509c, 2026-12-28 04:15 to 05:45, every
+step exit 0. Controls frozen; the 72 imported-Boolean comparisons all pass;
+geometry controls pass; paired seen replay 588 cases, 474 before and 474
+after, none gained or lost; 41 of 41 source batches, 1,445 Rust tests with
+none failed or ignored, python 340 passed and 2 skipped; the seven import
+post-checks pass, the 512-model audit with every case field the same but
+runtime and worktree root and none lost, the replay-512 and registered32
+logs byte for byte those of the run on 4dccf27a. Least free disk 55.01 GiB.
+State `all_source_batches_and_seven_import_post_passed`. The published
+runners were again read from the evidence store with their hashes checked,
+as the twelfth entry says; no gate, check or tolerance was touched.
+
+Receipts: `~/openkernel-receipts/fillet-gates-on-797f509c` (chain log,
+batch logs, replay results, import post-checks),
+`~/openkernel-receipts/fillet-trials-20261228` (trial runs with swings on
+and off, the leave-one-out rows, the slot probe),
+`~/openkernel-receipts/fillet-demo-20261224/candidate-a9286734` (bench).
