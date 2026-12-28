@@ -1067,11 +1067,12 @@ fn blended(
         // them the like edges they meet, and those the ones they meet.
         let mut ahead = BTreeSet::new();
         let mixed = loop {
-            let mixed = mixed_corners(body, &chosen, radius, &ahead)?;
+            let (mixed, thirds) = mixed_corners(body, &chosen, radius, &ahead)?;
             let first: BTreeSet<EdgeId> = (mixed.iter().map(|m| m.primary))
                 .chain(ahead.iter().copied())
                 .collect();
-            let more = met_alike(body, &chosen, &first);
+            let mut more = met_alike(body, &chosen, &first);
+            more.extend(thirds);
             if more.is_empty() {
                 break mixed;
             }
@@ -1329,12 +1330,16 @@ struct StagedCorner {
 /// the edges that are blended `ahead` for a reason of their own. A corner
 /// with one of its three edges left sharp is among them when the odd edge
 /// is chosen: it goes first for the one other that is.
+///
+/// With them, the edges that must go ahead as well before the corners can
+/// be relied on: the third edge of a corner all alike whose other two go
+/// first. The caller adds them to `ahead` and asks again.
 fn mixed_corners(
     body: &Body,
     chosen: &BTreeSet<EdgeId>,
     radius: f64,
     ahead: &BTreeSet<EdgeId>,
-) -> Result<Vec<StagedCorner>, BlendError> {
+) -> Result<(Vec<StagedCorner>, Vec<EdgeId>), BlendError> {
     let mut found: Vec<StagedCorner> = Vec::new();
     let mut seen = BTreeSet::new();
     // Edges that must be blended in the second pass: those that are not
@@ -1433,11 +1438,12 @@ fn mixed_corners(
     // the other two edges then carry on round that arc: a round as tight
     // as the corner it turns, which is the ball the three would have met
     // in. Where all three are blended first they meet in the ball at once.
-    // Two of the three cannot be: they would mitre, and the third would
-    // have no arc to go round.
+    // Two of the three cannot be alone: they would mitre, and the third
+    // would have no arc to go round. It goes first with them.
     let first: BTreeSet<EdgeId> = (found.iter().map(|m| m.primary))
         .chain(ahead.iter().copied())
         .collect();
+    let mut thirds = Vec::new();
     for (vertex, around) in alike {
         let odd: Vec<EdgeId> = (around.iter().copied())
             .filter(|e| first.contains(e))
@@ -1446,10 +1452,8 @@ fn mixed_corners(
             [] | [_, _, _] => continue,
             [edge] => edge,
             _ => {
-                return Err(BlendError::Unsupported(
-                    odd[0],
-                    "two edges that are odd at mixed corners and meet a third that is not",
-                ))
+                thirds.extend(around.iter().copied().filter(|e| !first.contains(e)));
+                continue;
             }
         };
         let held = analyse(body, edge)?;
@@ -1472,7 +1476,7 @@ fn mixed_corners(
             centre: position + there.to_centre(radius),
         });
     }
-    Ok(found)
+    Ok((found, thirds))
 }
 
 /// Refuses a round and a fill that turn a corner of the face between them.

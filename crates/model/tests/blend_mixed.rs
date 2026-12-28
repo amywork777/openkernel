@@ -388,6 +388,71 @@ fn a_fill_goes_round_the_round_made_before_it_and_into_the_wall() {
     }
 }
 
+/// Two edges that go first take the third edge of a corner all alike
+/// with them.
+///
+/// A boss with the two upright edges at the ends of one wall rounded, the
+/// foot of the wall beyond each filled, and the top of the wall between
+/// them and of one of the walls beyond rounded. Each upright edge is the
+/// odd one at its foot and goes first. The top of the wall between meets
+/// one of them where the third edge is left sharp, and so goes with it;
+/// at the other corner of that wall's top it and the upright edge there
+/// then both go first, and the third edge of that corner, all three of
+/// which are chosen, would be left to a pass in which it has no arc to go
+/// round. It goes first as well, and the three meet in a ball.
+#[test]
+fn two_edges_that_go_first_take_the_third_at_a_corner_all_alike() {
+    let body = boss_on_a_block(PI / 2.0);
+    let whole = mass_properties(&body).unwrap();
+    let chosen = [
+        edge_at(&body, 3.0, 2.0, 3.5),
+        edge_at(&body, 7.0, 2.0, 3.5),
+        edge_at(&body, 3.0, 3.5, 2.0),
+        edge_at(&body, 7.0, 3.5, 2.0),
+        edge_at(&body, 5.0, 2.0, 5.0),
+        edge_at(&body, 3.0, 3.5, 5.0),
+    ];
+    for r in [0.3, 0.6] {
+        let name = format!("radius {r}");
+        let done = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let (section, centroid) = spandrel(r);
+        let cube = r.powi(3);
+        // Four rounds 13 long together. Where three meet in a ball they
+        // take `2 - 7 pi / 12` of the radius cubed less than their
+        // lengths, and where two cross with the third edge left sharp,
+        // what the two have in common.
+        let rounds =
+            section * 13.0 - cube * (2.0 - 7.0 * PI / 12.0) - cube * (5.0 / 3.0 - PI / 2.0);
+        // Each fill: what is left of its edge, a quarter turn round the
+        // arc the round left, and on into the wall.
+        let out = run_out(r);
+        let straight = 3.0 - r;
+        let fill = section * straight + section * PI / 2.0 * (r + centroid) + out.volume;
+        assert_valid(&name, &done, whole.volume - rounds + 2.0 * fill);
+        // A round takes a strip of each face beside it and puts a quarter
+        // cylinder in their place; at the ball, and where two cross, the
+        // faces keep `r^2` of that and `(3 - pi) r^2` is gained in all.
+        // One round takes its section from the wall it comes out through
+        // and two bare theirs on the block. The fills are as at one
+        // corner alone.
+        let (torus, under) = turned(r, PI / 2.0);
+        let each = -2.0 * r * straight + PI / 2.0 * r * straight + section + torus - under
+            + out.blend
+            - out.level
+            - out.wall
+            - PI / 2.0 * r * r;
+        let area = whole.area - (2.0 - PI / 2.0) * 13.0 * r
+            + section
+            + 2.0 * (3.0 - PI) * r * r
+            + 2.0 * each;
+        let found = mass_properties(&done).unwrap().area;
+        assert!(
+            (found - area).abs() < 1e-9 * area,
+            "{name}: area {found} for {area}"
+        );
+    }
+}
+
 /// A fill between two rounds, the foot of a boss's wall and both upright
 /// edges at its ends, and a round between two fills, the rim of a pocket
 /// along one wall and both upright edges inside it at the ends of that

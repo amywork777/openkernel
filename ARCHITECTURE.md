@@ -1755,8 +1755,12 @@ then make a run with that arc between them, and a round of the edge's
 own radius turned about its axis is the ball the three would have met
 in, so the result is what rounding the corner at once would give. A
 pocket is the same turned inside out. If two edges of such a corner go
-first and the third does not the blend is refused as `Unsupported`:
-the two would mitre and leave the third no arc to go round. Every edge
+first the third goes first with them, and the three meet in the ball at
+once: left to the second pass, the two would have mitred and left it no
+arc to go round (`blend_mixed.rs`, a boss with two upright edges, the
+top between them and one more edge of the top, against volume and area
+worked out by hand). If the third must go second for a mixed corner at
+its other end the blend is refused as `Unsupported`. Every edge
 of a boss on a plate and of a pocket in a block is rounded so
 (`blend_prism.rs` again); before, both were refused, as an edge odd at
 one corner and not at another.
