@@ -1407,8 +1407,10 @@ with the fill it meets, are each held to volume and area worked out
 apart from the kernel, the run-out by quadrature
 (`crates/model/tests/blend_mixed.rs`). A corner that is not of three
 planes with straight edges is still refused, and so is one whose odd
-edge leaves no arc, where the faces do not meet square enough for it to
-run out through the third.
+edge leaves no arc, because it does not stand square to the face it
+runs out through. A run-out that reaches into another blend on the same
+wall is refused as too large, as two rounds that reach into each other
+across a land are.
 
 An edge that goes first takes with it the like edges it meets where
 another edge is left sharp (`met_alike`), and those the ones they meet:
