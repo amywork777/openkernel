@@ -1389,10 +1389,10 @@ whole of its section (`turned_out`), so the blend dies in the wall and
 has no flat end. At a quarter arc of radius R under a ball of radius r
 the section a turn t past the end of the arc lies R + r(1 - cos t) from
 the axis at its far side and is all behind the wall once that side has
-turned through acos(R / (R + r(1 - cos t))) of its own. An arc that
-ends so wherever it is rounded, alone or at the end of a run, runs out
-the same way: the rim of a hollow rounded on its own no longer stops
-square.
+turned through acos(R / (R + r(1 - cos t))) of its own. Only an arc
+that the odd edge of such a corner left runs out so. An arc of the body
+as it was given, rounded where the rim beyond it is left sharp, stops
+flat at its end as it did: Parasolid was not measured there.
 
 Measured on an L and on a boss on a plate in one FeatureScript
 evaluation in Onshape (SOURCES.md), radius 5: the solids here agree with

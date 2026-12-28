@@ -122,6 +122,9 @@ pub(crate) struct Rolled {
     /// back to back, and their normals do not span the plane across it:
     /// the direction of the edge, and the way from it into both faces.
     pub(crate) knife: Option<[Vec3; 2]>,
+    /// Whether this is an arc that the blend of a corner's odd edge left,
+    /// whose own blend is to turn on past its end into the wall there.
+    pub(crate) runs_out: bool,
 }
 
 /// A face as seen across a straight edge: a line, or a circle when the
@@ -530,6 +533,7 @@ pub(crate) fn analyse(body: &Body, edge: EdgeId) -> Result<Rolled, BlendError> {
         shape,
         walls,
         knife,
+        runs_out: false,
     })
 }
 
@@ -1223,6 +1227,7 @@ fn staged(
         }
         rest.extend(found);
     }
+    let mut arcs = BTreeSet::new();
     for corner in corners {
         let arc = (first.edges())
             .find(|&e| match first.edge_curve(e) {
@@ -1238,10 +1243,11 @@ fn staged(
                 "a staged corner whose blend leaves no arc",
             ))?;
         rest.push(arc);
+        arcs.insert(arc);
     }
     rest.sort();
     rest.dedup();
-    blend_once(&first, &rest, radius)
+    blend_once_out(&first, &rest, radius, &Stops::new(), &arcs)
 }
 
 /// The edges of `after` that lie along `edge` of `before`: on its curve and
@@ -1607,6 +1613,20 @@ fn blend_once_ending(
     radius: f64,
     stops: &Stops,
 ) -> Result<Body, BlendError> {
+    blend_once_out(body, edges, radius, stops, &BTreeSet::new())
+}
+
+/// [`blend_once_ending`], with the arcs among the edges that the odd edge
+/// of a corner left when it was blended before them. The blend of such an
+/// arc does not stop where the arc ends beside an edge left sharp: it
+/// turns on into the wall there ([`turned_out`]).
+fn blend_once_out(
+    body: &Body,
+    edges: &[EdgeId],
+    radius: f64,
+    stops: &Stops,
+    arcs: &BTreeSet<EdgeId>,
+) -> Result<Body, BlendError> {
     if !(radius.is_finite() && radius > 0.0) {
         return Err(BlendError::BadRadius);
     }
@@ -1620,7 +1640,8 @@ fn blend_once_ending(
             return Err(BlendError::NotAnEdge(edge));
         }
         match analyse(body, edge) {
-            Ok(held) => {
+            Ok(mut held) => {
+                held.runs_out = arcs.contains(&edge);
                 // A plane bisector cannot substitute for a missing
                 // intersection of the offset cylindrical walls.
                 if held.has_round_wall() && held.round_centre(held.point, radius).is_none() {
@@ -2433,7 +2454,9 @@ const SMOOTH: f64 = 1e-7;
 /// the whole of the tool's section has passed the plane.
 ///
 /// `None` where the arc bends away from the wall, so that the ball turned on
-/// would leave it: the blend stops at the end of the arc then, flat.
+/// would leave it: the blend stops at the end of the arc then, flat. `None`
+/// too for an arc that no corner's odd edge left: an arc of the body as it
+/// was given, rounded where the rim beyond it is left sharp, stops flat.
 fn turned_out(
     body: &Body,
     held: &Rolled,
@@ -2441,6 +2464,9 @@ fn turned_out(
     vertex: VertexId,
     leaving: Vec3,
 ) -> Option<f64> {
+    if !held.runs_out {
+        return None;
+    }
     let Shape::Arc { centre, axis, .. } = held.shape else {
         return None;
     };

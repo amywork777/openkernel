@@ -260,17 +260,10 @@ fn open_both_rounded_rectangle_lids_across_toroidal_lips() {
 }
 
 /// One edge of a smooth run by itself, where the run goes on round a hollow
-/// arc. A straight edge beside the arc has nothing for its round to run out
-/// over, so it stops square. The radius was called too large.
-///
-/// The arc by itself bends towards the wall at either end, where the rim
-/// carries on straight and sharp. Its round does not stop at the end of
-/// the arc: the ball turns on about the arc's axis until the wall has cut
-/// all of it off. At the distance `rho` from the axis its section is
-/// `r - sqrt(r^2 - (5 + r - rho)^2)` deep, and the wall, a plane 5 from
-/// the axis, cuts it off `acos(5 / rho)` past the end of the arc.
+/// arc: there is nothing for the round to run out over, so it stops square.
+/// The radius was called too large.
 #[test]
-fn one_edge_beside_a_hollow_arc() {
+fn one_edge_beside_a_hollow_arc_stops_square() {
     let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
     let line = |x: f64, y: f64| ProfileSide::Line { to: p(x, y) };
     let bend = ProfileSide::Arc {
@@ -292,19 +285,6 @@ fn one_edge_beside_a_hollow_arc() {
     let before = mass_properties(&bracket).unwrap().volume;
     let top = rim(&bracket, 12.0);
     assert_eq!(top.len(), 7);
-    // What the round takes past one end of the arc, with
-    // `rho = 5 + r (1 - cos t)`, by the midpoint rule.
-    let beyond = |r: f64| -> f64 {
-        let steps = 200_000;
-        let width = PI / 2.0 / f64::from(steps);
-        (0..steps)
-            .map(|k| {
-                let t = (f64::from(k) + 0.5) * width;
-                let rho = 5.0 + r * (1.0 - t.cos());
-                r * (1.0 - t.sin()) * rho * (5.0 / rho).acos() * r * t.sin() * width
-            })
-            .sum()
-    };
     for edge in top {
         let [a, b] = (bracket.edge_ends(edge).unwrap()).map(|v| bracket.position(v));
         let straight = matches!(bracket.edge_curve(edge), Some((Curve::Line(_), _)));
@@ -316,9 +296,7 @@ fn one_edge_beside_a_hollow_arc() {
             };
             // The ball rolls round the outside of the arc, a quarter turn.
             let turn = if straight { 0.0 } else { PI / 4.0 };
-            let ends = if straight { 0.0 } else { 2.0 * beyond(r) };
-            let taken =
-                long * r * r * (1.0 - PI / 4.0) + turn * r.powi(3) * (5.0 / 3.0 - PI / 2.0) + ends;
+            let taken = long * r * r * (1.0 - PI / 4.0) + turn * r.powi(3) * (5.0 / 3.0 - PI / 2.0);
             let round = blend_edges(&bracket, &[edge], r).unwrap();
             assert_valid("one edge", &round, before - taken);
         }
