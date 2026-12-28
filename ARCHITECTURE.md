@@ -1659,6 +1659,25 @@ blends sewn into one tool may come straight to such a vertex: it stops as
 short of it as a lone edge does, flat, and is joined up there the same
 way.
 
+Any other straight end of a run among flat faces is made as a lone
+edge's end is. The run's own tool stops flat a little short of the
+vertex, and a piece of a lone edge's tool is joined on to it there. The
+piece has the section between the two faces, where the run's reaches off
+them and past the vertex would be in whatever stands beyond. It runs on
+through faces that lean away, is cut off in the plane of a wall that
+leans, or is mitred where another blend meets it round a sharp edge, and
+it is cut off by itself, since a run that turns may come back past the
+same plane further along. A run used to end square at every such vertex.
+Where it met a lone edge round a sharp edge that leans, the lone edge was
+mitred and the run was not, which left the plane they were to meet in
+bare between them, and at a wall that leans it stood short of the wall or
+cut into it (`blend_mixed.rs`, a slot with one leaning wall: what the
+round along that wall's top takes is the same whether the round it meets
+is a lone edge or the end of a run, and what a fill and the turn round it
+take is what they take where every wall is square). At a round wall a run
+still ends flat at the vertex, and is cut off by the wall where it leans
+over.
+
 A run of blends sewn into one tool goes round each arc of the run on a
 torus about the arc's axis, and every side of the tool's section sweeps a
 surface about that axis too: a plane where the side is level, a cylinder

@@ -1852,42 +1852,11 @@ fn blend_once_out(
                         mitres.push(end);
                         continue;
                     }
-                    if let Some(short) = swing::stop(&swings, held.edge, vertex, radius) {
-                        trims[k] = short;
-                        continue;
-                    }
-                    if let Some(mitre) = mitre::mitre(
-                        body,
-                        vertex,
-                        &held.contacts(radius),
-                        rolled.values().map(|h| h.contacts(radius)),
-                    ) {
-                        trims[k] = -mitre.past;
-                        mitres.push(mitre);
-                        continue;
-                    }
-                    trims[k] = match corners.get(&vertex) {
-                        Some(corner) => corner.to_centre.dot(-leaving),
-                        None => {
-                            // The vertex may be the end of another edge of a
-                            // bridged run.
-                            let there = (rolled.values())
-                                .find(|h| {
-                                    matches!(h.shape, Shape::Straight { ends } if ends.contains(&vertex))
-                                        && in_line(body, held, h)
-                                })
-                                .unwrap_or(held);
-                            let own = there.contacts(radius);
-                            if let Some(end) =
-                                mitre::at_face(body, vertex, &own, rolled.values(), leaving)
-                            {
-                                mitres.push(end);
-                                -mitres[mitres.len() - 1].past
-                            } else {
-                                -run_on(body, there, vertex, leaving, radius)?
-                            }
-                        }
-                    };
+                    let (short, end) = straight_end(
+                        body, &rolled, &corners, &swings, held, vertex, leaving, radius,
+                    )?;
+                    trims[k] = short;
+                    mitres.extend(end);
                 }
                 if length - trims[0] - trims[1] <= 1e-9 * length.max(1.0) {
                     return Err(BlendError::TooLarge(held.edge));
@@ -2664,12 +2633,17 @@ fn chain_tool(
     // ball's centre square to the edge, and the corner has the rest. One
     // that comes straight to a vertex where it swings about a sharp edge
     // with another round stops as short of it as a lone edge does, flat,
-    // and the two are joined up there afterwards.
+    // and the two are joined up there afterwards. Its other straight ends
+    // among flat faces are a lone edge's too: mitred where another blend
+    // meets it round a sharp edge, cut off in the plane of a wall that
+    // leans, and run on through the faces it comes out of. Each of those
+    // is a piece of a lone edge's tool, joined on to the run's.
+    let mut pieces = Vec::new();
     if !chain.closed {
         let last = spans.len() - 1;
-        for (index, end) in [(0, 0), (last, 1)] {
+        for (index, end_of) in [(0, 0), (last, 1)] {
             let (edge, from, to) = chain.links[index];
-            let vertex = if end == 0 { from } else { to };
+            let vertex = if end_of == 0 { from } else { to };
             if let Shape::Arc {
                 centre, axis, ends, ..
             } = rolled[&edge].shape
@@ -2677,7 +2651,7 @@ fn chain_tool(
                 // An arc that runs smoothly into a wall turns on until the
                 // wall has cut its blend off.
                 let held = &rolled[&edge];
-                let here = spans[index].points[end];
+                let here = spans[index].points[end_of];
                 let Some(natural) = ahead_from(body, held, here) else {
                     continue;
                 };
@@ -2687,34 +2661,117 @@ fn chain_tool(
                     let hub = centre + axis * (here - centre).dot(axis);
                     let (sin, cos) = turn.sin_cos();
                     let radial = here - hub;
-                    spans[index].points[end] = hub + radial * cos + leaving * (radial.norm() * sin);
+                    spans[index].points[end_of] =
+                        hub + radial * cos + leaving * (radial.norm() * sin);
                 }
                 continue;
             }
             if !matches!(rolled[&edge].shape, Shape::Straight { .. }) {
                 continue;
             }
-            let [here, there] = [spans[index].points[end], spans[index].points[1 - end]];
+            let [here, there] = [spans[index].points[end_of], spans[index].points[1 - end_of]];
             let length = here.distance(there);
             let Some(inward) = (there - here).normalized() else {
                 continue;
             };
-            let short = match corners.get(&vertex) {
-                Some(corner) => corner.to_centre.dot(inward),
-                None => match swing::stop(swings, edge, vertex, radius) {
-                    Some(short) => short,
-                    None => continue,
-                },
+            let held = &rolled[&edge];
+            // At a round wall it ends flat at the vertex, and where the wall
+            // leans over is cut off by it afterwards.
+            let flat = body
+                .edges_at(vertex)
+                .into_iter()
+                .flat_map(|e| body.faces_of_edge(e))
+                .filter(|f| !held.faces.contains(f))
+                .all(|f| matches!(surface_of(body, f), Some(Surface::Plane(_))));
+            if !flat {
+                continue;
+            }
+            let (short, end) =
+                straight_end(body, rolled, corners, swings, held, vertex, -inward, radius)?;
+            // Short of a ball corner or a swing, or flat at the vertex, the
+            // run's own tool is all there is. Any other end is made as a lone
+            // edge's is, from a little short of the vertex: of the section
+            // between the two faces, where the run's reaches off them, and
+            // cut off there by itself, where the run's tool may come back
+            // past the same plane further along.
+            let lone = end.is_some() || (short < 0.0 && !corners.contains_key(&vertex));
+            let stop = match &end {
+                Some(end) => end.back,
+                None if lone => 0.25 * held.reach(radius),
+                None => short.max(0.0),
             };
-            if short >= length * (1.0 - 1e-9) {
+            if stop >= length * (1.0 - 1e-9) {
                 return Err(BlendError::TooLarge(edge));
             }
-            if short > 0.0 {
-                spans[index].points[end] = here + inward * short;
+            let from = here + inward * stop;
+            spans[index].points[end_of] = from;
+            if lone {
+                let to = here + inward * short;
+                let (start, along) = if spans[index].forwards == (end_of == 1) {
+                    (from, -inward)
+                } else {
+                    (to, inward)
+                };
+                let section = held.section(start, along, radius)?;
+                let mut piece = extrude(&section, along * (stop - short))?;
+                if let Some(end) = &end {
+                    piece = end.cut(&piece)?;
+                }
+                pieces.push(piece);
             }
         }
     }
-    run_tool(body, rolled, corners, chain, &spans)
+    let (mut tool, sides) = run_tool(body, rolled, corners, chain, &spans)?;
+    for piece in &pieces {
+        tool = unite(&tool, piece)?;
+    }
+    Ok((tool, sides))
+}
+
+/// How the tool of a straight edge ends at a vertex it has not been given a
+/// place to stop at: how far short of the vertex, or past it where that is
+/// negative, and what cuts it off there if it does not end square. The last
+/// straight edge of a run ends as a lone edge does, or the two would not
+/// meet where a run comes to the corner a lone edge is mitred at.
+#[allow(clippy::too_many_arguments)]
+fn straight_end(
+    body: &Body,
+    rolled: &BTreeMap<EdgeId, Rolled>,
+    corners: &BTreeMap<VertexId, Corner>,
+    swings: &[swing::Swing],
+    held: &Rolled,
+    vertex: VertexId,
+    leaving: Vec3,
+    radius: f64,
+) -> Result<(f64, Option<mitre::Mitre>), BlendError> {
+    if let Some(short) = swing::stop(swings, held.edge, vertex, radius) {
+        return Ok((short, None));
+    }
+    if let Some(end) = mitre::mitre(
+        body,
+        vertex,
+        &held.contacts(radius),
+        rolled.values().map(|h| h.contacts(radius)),
+    ) {
+        return Ok((-end.past, Some(end)));
+    }
+    if let Some(corner) = corners.get(&vertex) {
+        return Ok((corner.to_centre.dot(-leaving), None));
+    }
+    // The vertex may be the end of another edge of a bridged run.
+    let there = (rolled.values())
+        .find(|h| {
+            matches!(h.shape, Shape::Straight { ends } if ends.contains(&vertex))
+                && in_line(body, held, h)
+        })
+        .unwrap_or(held);
+    let own = there.contacts(radius);
+    Ok(
+        match mitre::at_face(body, vertex, &own, rolled.values(), leaving) {
+            Some(end) => (-end.past, Some(end)),
+            None => (-run_on(body, there, vertex, leaving, radius)?, None),
+        },
+    )
 }
 
 /// A stretch of a chain between two places where its section is taken: a

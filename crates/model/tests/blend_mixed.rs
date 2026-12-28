@@ -313,6 +313,88 @@ fn edge_at(body: &Body, x: f64, y: f64, z: f64) -> EdgeId {
     found[0]
 }
 
+/// A block 22 x 19 x 15 with a slot cut down through it, from the side
+/// y = 19 back as far as y = 9. One wall of the slot stands at x = 5. The
+/// other leans: it is at x = 16 at the foot and `lean` further on at the top.
+fn slot_with_a_leaning_wall(lean: f64) -> Body {
+    let base = block(&Frame::at(Vec3::new(11.0, 9.5, 0.0)), 22.0, 19.0, 15.0).unwrap();
+    let wall = |z: f64| 16.0 + lean * z / 15.0;
+    let p = |x: f64, z: f64| Point3::new(x, 9.0, z);
+    let sides = [
+        (5.0, 20.0),
+        (wall(20.0), 20.0),
+        (wall(-5.0), -5.0),
+        (5.0, -5.0),
+    ]
+    .map(|(x, z)| ProfileSide::Line { to: p(x, z) });
+    let profile = Profile::new(p(5.0, -5.0), Vec3::Y, &sides).unwrap();
+    subtract(&base, &extrude(&profile, Vec3::Y * 12.0).unwrap()).unwrap()
+}
+
+/// The round along the top of the slot's back wall runs from the upright
+/// wall to the leaning one. With the upright edge at its first end chosen
+/// too, that edge's fill is made first and the round goes round the arc it
+/// left, so that the round is the last edge of a run and no longer an edge
+/// on its own. How it ends at the leaning wall has nothing to do with that.
+///
+/// So the fill and the turn round it change the volume by what they do
+/// where every wall is square: the fill adds its section for the height of
+/// 15; the round begins `r` further on, turns a quarter about the fill's
+/// axis and runs out through the upright wall. And the round along the top
+/// of the leaning wall, which meets the other round the sharp edge between
+/// the two walls, takes the same and leaves one face more whether the
+/// other is a lone edge or a run. A run that stopped square at the corner,
+/// as it would at the end of a wall that stands square to it, would leave
+/// the lone edge's round cut off in the plane the two were to meet in, and
+/// stand short of the leaning wall, or cut into it, where it ends alone.
+#[test]
+fn a_run_ends_at_a_leaning_wall_as_a_lone_edge_does() {
+    for lean in [-2.0, -1.0, 0.0, 1.0, 2.0] {
+        let body = slot_with_a_leaning_wall(lean);
+        let whole = mass_properties(&body).unwrap().volume;
+        let slot = 10.0 * 15.0 * (11.0 + lean / 2.0);
+        assert!((whole - (22.0 * 19.0 * 15.0 - slot)).abs() < 1e-9 * whole);
+        let back = edge_at(&body, (21.0 + lean) / 2.0, 9.0, 15.0);
+        let leaning = edge_at(&body, 16.0 + lean, 14.0, 15.0);
+        let upright = edge_at(&body, 5.0, 9.0, 7.5);
+        for r in [0.4, 0.75] {
+            let name = format!("lean {lean}, radius {r}");
+            let made = |edges: &[EdgeId]| {
+                let done = blend_edges(&body, edges, r).unwrap_or_else(|e| panic!("{name}: {e}"));
+                let mass = mass_properties(&done).unwrap();
+                (done, mass.volume, mass.area)
+            };
+            let (alone, alone_volume, alone_area) = made(&[back]);
+            let (pair, pair_volume, pair_area) = made(&[leaning, back]);
+            let (run, run_volume, run_area) = made(&[back, upright]);
+            let (all, _, all_area) = made(&[leaning, back, upright]);
+            let (section, centroid) = spandrel(r);
+            let turn = section * (PI / 2.0) * (r + centroid) + run_out(r).volume;
+            assert_valid(
+                &format!("{name}, the run"),
+                &run,
+                alone_volume + section * 15.0 + section * r - turn,
+            );
+            assert_eq!(run.faces().count(), alone.faces().count() + 2, "{name}");
+            assert_valid(
+                &format!("{name}, the run and the leaning wall's round"),
+                &all,
+                run_volume + pair_volume - alone_volume,
+            );
+            let area = run_area + pair_area - alone_area;
+            assert!(
+                (all_area - area).abs() < 1e-9 * area,
+                "{name}: area {all_area} for {area}"
+            );
+            assert_eq!(
+                all.faces().count() + alone.faces().count(),
+                run.faces().count() + pair.faces().count(),
+                "{name}"
+            );
+        }
+    }
+}
+
 /// A boss 3 tall on a block 10 x 8 x 2. One wall of the boss stands on the
 /// line y = 2 from x = 3 to x = 7, and the wall that meets it at x = 3
 /// makes the angle `theta` with it inside the boss; its other corners are

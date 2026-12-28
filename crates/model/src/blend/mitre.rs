@@ -26,6 +26,10 @@ use std::collections::BTreeSet;
 pub(crate) struct Mitre {
     /// How far past the corner the tool has to run.
     pub(crate) past: f64,
+    /// How far short of the corner the tool may be cut into: a run's tool
+    /// has the section of a lone edge's from there on. Nothing for an end
+    /// on a round surface, which no run is given.
+    pub(crate) back: f64,
     /// A point of the plane the two meet in.
     point: Point3,
     /// Square to that plane, away from the tool.
@@ -60,6 +64,7 @@ impl Mitre {
             .fold(past, |most, p| most.max(p.norm()));
         Mitre {
             past: past + 0.25 * size,
+            back: behind(own, point, normal, rate) + 0.25 * size,
             point: corner + point,
             normal,
             wall,
@@ -115,6 +120,15 @@ impl Mitre {
         let beyond = unite(&beside, &both(up, wall)?)?;
         Ok(subtract(tool, &beyond)?)
     }
+}
+
+/// How far back from the corner a plane comes into the tool of an edge:
+/// the plane through `point`, given from the corner, that the edge comes
+/// nearer to by `rate` for every unit it runs on.
+fn behind(own: &Reach, point: Vec3, normal: Vec3, rate: f64) -> f64 {
+    [Vec3::ZERO, own.steps[0], own.steps[1]]
+        .into_iter()
+        .fold(0.0, |most: f64, p| most.max((p - point).dot(normal) / rate))
 }
 
 /// A chosen edge, and the steps from it to where its round or chamfer
@@ -258,6 +272,7 @@ pub(crate) fn on_round<'a>(
     // The natural normal of all of these points out of the solid.
     let mitre = Mitre {
         past: run,
+        back: 0.0,
         point: corner,
         normal: leaving,
         wall: None,
@@ -386,5 +401,12 @@ pub(crate) fn mitre<'a>(
     } else {
         (None, inner)
     };
-    Some(Mitre::new(own, corner, point, normal, rate, wall))
+    let mut end = Mitre::new(own, corner, point, normal, rate, wall);
+    if let Some([wall, _]) = wall {
+        // Beyond the plane it is cut off only beyond the wall as well, but
+        // below where the other one rests on the wall, all of it is.
+        let size = end.past.max(end.back);
+        end.back = (end.back).max(behind(own, point, wall, wall.dot(ahead[0])) + 0.25 * size);
+    }
+    Some(end)
 }
