@@ -7395,3 +7395,125 @@ Receipts, outside git:
 the FeatureScript it sends, calls.json with status and remaining header
 only, parasolid-corner.json, the two other kernels' runs under local/, and
 compare.txt with the three side by side).
+
+## Fillets: a fill and a round at a corner made as Parasolid makes them; the crease waits on a bench case, 2026-12-28 (twelfth entry)
+
+Fable. Amy's two decisions of the 27th, after the eleventh entry: crease
+wherever like blends meet round a sharp edge, and replace the fill-first
+rule of e45340c9 with Parasolid's (the odd edge first, the other blend
+round the arc and out to the wall). General changes, every gate before a
+push, no more Onshape calls without asking. None has been made since the
+one of the 26th.
+
+The second is done, on d1eb02ca: 73372eb6, fe57e3eb, 96daf0b9 and 98b4c1f1.
+
+The rule. At a corner of three planes with straight edges where a convex
+and a concave edge are chosen and the third is left sharp, the odd edge of
+the three goes first and is made whole. The other blend is made on what is
+left of its edge, goes round the arc the first left, and turns on about
+that arc's axis past the arc's end until the wall beside the corner has cut
+off all of its section (`turned_out`). `fills_before_rounds` is gone. On
+the two bodies Parasolid was asked about, radius 5: the L 23956.436375367
+here for 23956.436375479 measured, area 5507.664814008 for 5507.664815867,
+11 faces both; the boss 20097.214083784 for 20097.214097071, area
+5529.124997669 for 5529.124999649, 14 faces both. The tests hold both
+shapes, the boss at corners from 45 to 120 degrees, to volume and area
+worked out apart from the kernel, the run-out by quadrature; none uses
+Parasolid's numbers.
+
+A fault of mine on the way, caught before any gate. 73372eb6 let every arc
+that ends smoothly in a planar wall run out, whoever made the arc. That
+changed what a hollow arc of the body as given does when it is rounded
+alone with the rim beyond it left sharp: six of the python bearing block
+tests, which hold such a round to a flat end in closed form, failed by 0.6
+of a unit of volume (the Rust suite passed, because I had rewritten its
+one test of that to the new number). Parasolid was not measured on an arc
+rounded alone, so fe57e3eb keeps the run-out to the arcs that a corner's
+odd edge left, and the hollow arc's test is as it was. The pre-gate chain
+reports the bench step's status, not the python tests' inside it; I read
+that line by hand now.
+
+96daf0b9, found by the random prisms once the odd edge of a corner with one
+edge left sharp went first: at a corner of three like edges, all chosen,
+where two already go first, the third now goes first with them and the
+three meet in the ball, instead of the blend being refused. If the third
+must go second for a mixed corner at its other end it is still refused.
+One test, a boss with two upright edges, the foot beyond each, the top
+between them and one more edge of the top, against volume and area worked
+out by hand.
+
+What it costs. Of the 400 random prisms 392 are answered where 395 were at
+0d25ecc8. One more is answered (88); four that the flat step answered are
+refused as too large (150, 199, 293, 361), because the run-out, which goes
+1.73 radii along the wall past the arc's end, reaches into another blend on
+that wall, as two rounds that reach into each other across a land are
+refused; 36 and 192, refused before, are now refused for that reason too.
+54 answers changed in volume, each by 0.563 of the radius cubed a corner of
+the L's kind and 0.134 a corner of the boss's kind, which is the distance
+from the old shape to Parasolid's, and each now stands 0.44 a corner from
+Open CASCADE's patch as Parasolid does. Of the 400 curved solids 386 are
+answered where 395 were: the nine studs that the fill-first rule had
+answered are refused again ("a round and a fill that turn a corner of the
+face between them"). At a stud the odd edge's blend leaves a curve that is
+no arc, and the kernel has no blend along it; nothing else changed there.
+No answered solid of either trial has two faces lying on each other, and
+with each edge left out in turn of the 89 prisms that differ from Open
+CASCADE, what one edge adds to the difference is always nothing, the swing
+(0.0206, or two), or a corner of this kind (0.44, with or without a swing
+beside it), or two such corners. Open CASCADE reading the STEP of a run-out
+back agrees with the kernel's volume to 1e-11 when asked for accuracy and
+to 1e-7 as called by default: the edge where the torus leaves the wall is a
+spline.
+
+brep-bench fillets at 96daf0b9, unchanged: the official adapter 50 passed,
+14 refused, 0 wrong; this lane's extended constructors 63, 1, 0; Open
+CASCADE 43. The 588 seen replay cases row for row as at 0d25ecc8, 474
+passing. The python suite 340 passed, 2 skipped.
+
+The first decision is not made, and I have asked Amy about it before making
+it. brep-bench's `fillet/l-prism-convex-edges` defines its corner as the
+rolling ball's horn torus about the sharp edge ("The corner is not a
+miter"), 177.42389 against the mitre's 177.3827, and grades Open CASCADE's
+crease there wrong. The kernel passes that case by the swing. Creasing
+everywhere would make it the kernel's one wrong answer (49, 14, 1), against
+the standing rule of none. I recommended the crease to Amy on the 26th
+without having looked at the bench; that was my miss. swing-ring stays
+held, and two and three edges of a boss's foot are still refused.
+
+Not measured, and left as they were: what Parasolid does with one edge of a
+smooth run rounded alone. The eleventh entry's table has it carrying the
+two rounds of the L round the fill's arc when only the straight edges are
+named; the kernel stops each flat at the arc.
+
+Gates, on 98b4c1f1 (96daf0b9 and a paragraph of ARCHITECTURE.md) over
+origin/main 4dccf27a, 28 December 00:41 to 02:12, every one passed at the
+first attempt: the controls frozen; the 72 imported-Boolean comparisons,
+all passing on both sides; the geometry controls; the paired replay of the
+588 seen cases, 474 for 474, none gained and none lost; the 41 source
+batches, 1,444 Rust tests with none failed and none ignored (136 in the
+fillet batch) and the python suite 340 passed, 2 skipped; the seven import
+post-checks, the audit of 512 models with every field of every case the
+same but runtime and worktree root and no match lost, and the replay-512
+and registered32 logs byte for byte those of the run on 0d25ecc8. Least
+free disk 61.8 GiB. The holdouts were not opened.
+
+One thing about the gates themselves. The published Sheets runners that
+this lane's run is translated from, and one published checker that a gate
+runs, had gone from /tmp (their files were removed at 00:00 on the 28th,
+not by this session). Both were taken from the frozen inputs of the
+published run in ~/.openkernel-evidence/closed-path-bands-final-20261223,
+each held to the hash the published manifest gives it and the manifest to
+the hash the earlier runs recorded (e40a412f); the checker went back to
+its /tmp path with the hash the gate asserts (17e87bca). The 52 translated
+runners are byte for byte those of the passed run on 0d25ecc8 once the two
+commit ids are exchanged, but for the list of this candidate's changed
+paths. No gate, check or tolerance was edited. setup-note.txt in the
+receipts says the same.
+
+Receipts, outside git: ~/openkernel-receipts/fillet-gates-on-4dccf27a/
+(scripts, logs with setup-note.txt, and after the run the batch logs,
+import post-checks and replay results);
+~/openkernel-receipts/fillet-demo-20261224/candidate-96daf0b9/ and
+logs/bench-run-96daf0b9.log for the bench; the trials and scans under
+/tmp/ok-m12/fuzz/run-96daf0b9, /tmp/ok-m12/fuzz2/run-96daf0b9 and
+/tmp/ok-m13.
