@@ -68,6 +68,79 @@ fn assert_valid(name: &str, body: &Body, volume: f64) {
     );
 }
 
+/// The integral of a smooth function from `a` to `b`, by Gauss's rule of
+/// five points on each of 256 parts.
+fn integral(f: impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
+    let inner = (5.0 - 2.0 * (10.0_f64 / 7.0).sqrt()).sqrt() / 3.0;
+    let outer = (5.0 + 2.0 * (10.0_f64 / 7.0).sqrt()).sqrt() / 3.0;
+    let light = (322.0 - 13.0 * 70.0_f64.sqrt()) / 900.0;
+    let heavy = (322.0 + 13.0 * 70.0_f64.sqrt()) / 900.0;
+    let rule = [
+        (0.0, 128.0 / 225.0),
+        (inner, heavy),
+        (-inner, heavy),
+        (outer, light),
+        (-outer, light),
+    ];
+    let parts = 256;
+    let half = (b - a) / (2.0 * f64::from(parts));
+    (0..parts)
+        .map(|k| {
+            let middle = a + half * (2.0 * f64::from(k) + 1.0);
+            (rule.iter().map(|&(x, w)| w * f(middle + half * x))).sum::<f64>() * half
+        })
+        .sum()
+}
+
+/// A blend of radius `r` that has gone round an arc of the same radius,
+/// the end of another blend, and comes at the arc's end to a wall the arc
+/// runs smoothly into. It turns on about the arc's axis until the wall has
+/// cut all of it off.
+struct RunOut {
+    /// What it takes, or adds, beyond the end of the arc.
+    volume: f64,
+    /// The area of its own surface there, part of a torus.
+    blend: f64,
+    /// What it covers of the face the arc lies in, and of the wall.
+    level: f64,
+    wall: f64,
+}
+
+/// The section of the blend at the distance `rho` from the arc's axis is
+/// `r - sqrt(r^2 - (2 r - rho)^2)` deep, from `rho = r` to `2 r`, and the
+/// wall, a plane `r` from the axis, cuts it off at the angle
+/// `acos(r / rho)` past the end of the arc. With `rho = r (2 - cos t)`.
+fn run_out(r: f64) -> RunOut {
+    let rho = |t: f64| r * (2.0 - t.cos());
+    let deep = |t: f64| r * (1.0 - t.sin());
+    let turn = |t: f64| (r / rho(t)).acos();
+    let quarter = PI / 2.0;
+    RunOut {
+        volume: integral(|t| deep(t) * rho(t) * turn(t) * r * t.sin(), 0.0, quarter),
+        blend: integral(|t| r * rho(t) * turn(t), 0.0, quarter),
+        // The integral of `rho acos(r / rho)` in `rho`, in closed form.
+        level: r * r * (2.0 * PI / 3.0 - 3.0_f64.sqrt() / 2.0),
+        // Along the wall the distance from the end of the arc is
+        // `sqrt(rho^2 - r^2)`, and `sin t / sqrt((2 - cos t)^2 - 1)` is
+        // `cos(t / 2) / sqrt(1 + sin^2(t / 2))`.
+        wall: integral(
+            |t| {
+                let half = t / 2.0;
+                deep(t) * rho(t) * half.cos() / (1.0 + half.sin().powi(2)).sqrt()
+            },
+            0.0,
+            quarter,
+        ),
+    }
+}
+
+/// The surface of a blend of radius `r` that turns through `turn` about an
+/// axis `2 r` from its ball's centre, and what it covers of the face the
+/// arc lies in.
+fn turned(r: f64, turn: f64) -> (f64, f64) {
+    (turn * r * r * (PI - 1.0), turn * 1.5 * r * r)
+}
+
 #[test]
 fn two_convex_edges_meet_a_concave_one() {
     let r = 0.5;
@@ -159,13 +232,15 @@ fn reentrant_primary_accepts_larger_and_smaller_rim_radii() {
 /// beside it is convex, and the two turn a corner of that wall. A fill
 /// rolled up the one and a round along the other, each as if alone, would
 /// leave the fill standing out over what the round has cut, with its
-/// underside bare on the wall's plane. So the fill is made first, the
-/// whole height of the L, and ends flat on the level face in an arc. The
-/// level edge then begins at the end of that arc, the radius along from
-/// the corner, and its round stops there in a flat step, the section of
-/// the round, square to the edge. At the foot and at the top, either wall.
+/// underside bare on the wall's plane. Of the three edges at the corner the
+/// fill's is the odd one, so the fill is made first, the whole height of
+/// the L, and ends flat on the level face in an arc. The level edge then
+/// begins at the end of that arc, and its round goes on round the arc, a
+/// quarter turn about the fill's axis, and past its end, where the other
+/// level edge carries on sharp, until the other wall has cut it off. At the
+/// foot and at the top, either wall.
 #[test]
-fn a_fill_goes_before_a_round_that_turns_a_corner_of_a_wall_with_it() {
+fn a_round_goes_round_the_fill_made_before_it_and_out_through_the_wall() {
     let body = ell();
     for z in [0.0, 3.0] {
         let inside = Point3::new(2.0, 2.0, z);
@@ -183,23 +258,37 @@ fn a_fill_goes_before_a_round_that_turns_a_corner_of_a_wall_with_it() {
                 assert!(blend_edges(&body, &[level], r).is_ok());
                 let done = blend_edges(&body, &[upright[0], level], r)
                     .unwrap_or_else(|e| panic!("{name}: {e}"));
-                // The fill, the round and the step.
+                // The fill, the round and the torus between them: no step.
                 assert_eq!(done.faces().count(), 11, "{name}");
-                let (section, _) = spandrel(r);
-                let quarter = PI * r / 2.0;
-                // The fill adds its section for the height of 3 and the
-                // round takes its own from the end of the arc to the
-                // outer wall, 2 - r.
-                let volume = 36.0 + section * 3.0 - section * (2.0 - r);
+                let (section, centroid) = spandrel(r);
+                let quarter = PI / 2.0;
+                let out = run_out(r);
+                let (torus, under) = turned(r, quarter);
+                // The fill adds its section for the height of 3. The round
+                // takes its own from the end of the arc to the outer wall,
+                // 2 - r, then turned a quarter about the fill's axis, and
+                // what it takes beyond.
+                let volume = 36.0 + section * 3.0
+                    - section * (2.0 - r)
+                    - section * quarter * (r + centroid)
+                    - out.volume;
                 assert_valid(&name, &done, volume);
-                // The fill covers a strip of each wall and widens both
-                // level faces; the round takes a strip of the level face
-                // and of the wall, and its section from the outer wall,
-                // which the step gives back.
-                let area = 72.0
-                    + (quarter - 2.0 * r) * 3.0
-                    + 2.0 * section
-                    + (quarter - 2.0 * r) * (2.0 - r);
+                // The fill covers a strip of each wall, its own height less
+                // the radius the torus has of it, and widens both level
+                // faces. The round takes a strip of the level face and of
+                // its wall and its section from the outer wall; round the
+                // arc and beyond it the level face loses what lies under
+                // the torus, and the other wall what the round came out
+                // through.
+                let area = 72.0 - 2.0 * 3.0 * r + quarter * r * (3.0 - r) + 2.0 * section
+                    - 2.0 * r * (2.0 - r)
+                    + quarter * r * (2.0 - r)
+                    - section
+                    + torus
+                    - under
+                    + out.blend
+                    - out.level
+                    - out.wall;
                 let found = mass_properties(&done).unwrap().area;
                 assert!(
                     (found - area).abs() < 1e-9 * area,
@@ -241,17 +330,18 @@ fn boss_on_a_block(theta: f64) -> Body {
 /// The fill at the foot of one wall of a boss and the round of the upright
 /// edge at its end, where the walls meet at any angle.
 ///
-/// The fill ends in the plane of the other wall, cut aslant, so it is as
-/// long as its edge at the wall and longer or shorter out from it: by its
-/// centroid's distance from the wall over the tangent of the angle, taken
-/// as a volume. The round is that of a corner of the angle, whose section
-/// is `r^2 (cot(theta / 2) - (pi - theta) / 2)`, and stops in that section
-/// the radius above the block, level with the top of the fill.
+/// Of the three edges at the corner the upright one is the odd one, so its
+/// round is made first, the whole height of the boss: that of a corner of
+/// the angle, whose section is `r^2 (cot(theta / 2) - (pi - theta) / 2)`.
+/// It leaves an arc on the block, which the foot of the wall now runs
+/// into `r cot(theta / 2)` short of the corner. The fill goes along what
+/// is left of its edge, on round the arc through `pi - theta` about the
+/// round's axis, and past its end until it has sunk into the other wall.
+/// At its far end it stops in the plane of the wall there.
 #[test]
-fn a_fill_at_the_foot_of_a_boss_goes_before_the_round_of_its_corner() {
+fn a_fill_goes_round_the_round_made_before_it_and_into_the_wall() {
     for degrees in [45.0, 60.0, 75.0, 90.0, 105.0, 120.0_f64] {
         let theta = degrees.to_radians();
-        let cot = theta.cos() / theta.sin();
         let body = boss_on_a_block(theta);
         let whole = mass_properties(&body).unwrap();
         let foot = edge_at(&body, 5.0, 2.0, 2.0);
@@ -264,19 +354,31 @@ fn a_fill_at_the_foot_of_a_boss_goes_before_the_round_of_its_corner() {
             let (fill, centroid) = spandrel(r);
             let half = 1.0 / (theta / 2.0).tan();
             let round = r * r * (half - (PI - theta) / 2.0);
-            let volume = whole.volume + fill * (4.0 + centroid * cot) - round * (3.0 - r);
+            let turn = PI - theta;
+            let straight = 4.0 - r * half;
+            let out = run_out(r);
+            let (torus, under) = turned(r, turn);
+            let volume = whole.volume - round * 3.0
+                + fill * straight
+                + fill * turn * (r + centroid)
+                + out.volume;
             assert_valid(&name, &done, volume);
-            // The fill covers a strip of its wall and a wider one of the
-            // block, both cut aslant with it, and its ends widen the walls
-            // beside: one square, one aslant. The round takes a strip of
-            // each of its walls and its section from the top of the boss,
-            // which the step gives back.
-            let area = whole.area - r * 4.0 - (r * 4.0 + r * r * cot / 2.0)
-                + PI * r / 2.0 * 4.0
-                + r * r * cot * (PI / 2.0 - 1.0)
+            // The round takes a strip of each of its walls and its section
+            // from the top of the boss, and bares as much of the block. The
+            // fill covers a strip of its wall and of the block and its
+            // section widens the wall at its far end; round the arc and
+            // beyond it the block loses what lies under the torus, and the
+            // other wall what the fill sank into. The torus has the lowest
+            // radius of the round's height.
+            let area = whole.area - 2.0 * 3.0 * r * half + turn * r * (3.0 - r)
+                - 2.0 * r * straight
+                + PI / 2.0 * r * straight
                 + fill
-                + fill / theta.sin()
-                + (3.0 - r) * ((PI - theta) * r - 2.0 * r * half);
+                + torus
+                - under
+                + out.blend
+                - out.level
+                - out.wall;
             let found = mass_properties(&done).unwrap().area;
             assert!(
                 (found - area).abs() < 1e-9 * area,
@@ -289,10 +391,12 @@ fn a_fill_at_the_foot_of_a_boss_goes_before_the_round_of_its_corner() {
 /// A fill between two rounds, the foot of a boss's wall and both upright
 /// edges at its ends, and a round between two fills, the rim of a pocket
 /// along one wall and both upright edges inside it at the ends of that
-/// wall. Every fill goes first and every round stops in a step at it.
+/// wall. The upright edges are the odd ones and go first; the edge between
+/// goes round the arc each leaves and out into the wall beyond it.
 #[test]
-fn fills_go_before_the_rounds_at_both_ends_of_an_edge() {
-    let body = boss_on_a_block(PI / 2.0);
+fn the_odd_edges_go_first_at_both_ends_of_an_edge() {
+    let quarter = PI / 2.0;
+    let body = boss_on_a_block(quarter);
     let whole = mass_properties(&body).unwrap();
     let chosen = [
         edge_at(&body, 5.0, 2.0, 2.0),
@@ -303,14 +407,22 @@ fn fills_go_before_the_rounds_at_both_ends_of_an_edge() {
         let name = format!("boss, radius {r}");
         let done = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(done.faces().count(), 16, "{name}");
-        let (section, _) = spandrel(r);
-        let strip = PI * r / 2.0 - 2.0 * r;
+        let (section, centroid) = spandrel(r);
+        let out = run_out(r);
+        let (torus, under) = turned(r, quarter);
+        let ends = section * quarter * (r + centroid) + out.volume;
         assert_valid(
             &name,
             &done,
-            whole.volume + section * 4.0 - 2.0 * section * (3.0 - r),
+            whole.volume - 2.0 * section * 3.0 + section * (4.0 - 2.0 * r) + 2.0 * ends,
         );
-        let area = whole.area + strip * 4.0 + 2.0 * section + 2.0 * strip * (3.0 - r);
+        // Each round takes a strip of both its walls and is as tall as
+        // its edge less the radius the torus has of it; the fill covers a
+        // strip of its wall and of the block.
+        let area = whole.area
+            + 2.0 * (quarter * r * (3.0 - r) - 2.0 * 3.0 * r)
+            + (quarter * r - 2.0 * r) * (4.0 - 2.0 * r)
+            + 2.0 * (torus - under + out.blend - out.level - out.wall);
         let found = mass_properties(&done).unwrap().area;
         assert!(
             (found - area).abs() < 1e-9 * area,
@@ -328,13 +440,19 @@ fn fills_go_before_the_rounds_at_both_ends_of_an_edge() {
         let name = format!("pocket, radius {r}");
         let done = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(done.faces().count(), 16, "{name}");
-        let (section, _) = spandrel(r);
-        let strip = PI * r / 2.0 - 2.0 * r;
-        let volume = whole.volume + 2.0 * section * 1.5 - section * (4.0 - 2.0 * r);
+        let (section, centroid) = spandrel(r);
+        let out = run_out(r);
+        let (torus, under) = turned(r, quarter);
+        let ends = section * quarter * (r + centroid) + out.volume;
+        let volume = whole.volume + 2.0 * section * 1.5 - section * (4.0 - 2.0 * r) - 2.0 * ends;
         assert_valid(&name, &done, volume);
-        // Each fill widens the top by its section and covers as much of
-        // the pocket's floor; each step is a section more.
-        let area = whole.area + 2.0 * strip * 1.5 + strip * (4.0 - 2.0 * r) + 2.0 * section;
+        // Each fill covers a strip of both its walls and is as tall as its
+        // edge less the radius the torus has of it; its section widens the
+        // top of the block and covers as much of the pocket's floor.
+        let area = whole.area
+            + 2.0 * (quarter * r * (1.5 - r) - 2.0 * 1.5 * r)
+            + (quarter * r - 2.0 * r) * (4.0 - 2.0 * r)
+            + 2.0 * (torus - under + out.blend - out.level - out.wall);
         let found = mass_properties(&done).unwrap().area;
         assert!(
             (found - area).abs() < 1e-9 * area,
@@ -354,11 +472,11 @@ fn pocket() -> Body {
 /// though only one of them goes before a round.
 ///
 /// In a pocket: an upright edge, the edge of the floor along one of its
-/// walls, and the rim along the other. The upright fill goes before the
-/// round of the rim, and the fill of the floor goes with it, so the two
-/// meet in the mitre they make when no round is asked for: what they share
-/// is `r^3 (5/3 - pi/2)`. Made after, the fill of the floor would stop a
-/// radius short of the corner.
+/// walls, and the rim along the other. The upright edge is the odd one at
+/// the rim and its fill goes before the round there, and the fill of the
+/// floor goes with it, so the two meet in the mitre they make when no
+/// round is asked for: what they share is `r^3 (5/3 - pi/2)`. Made after,
+/// the fill of the floor would stop a radius short of the corner.
 #[test]
 fn a_fill_goes_first_with_the_fill_it_meets() {
     let body = pocket();
@@ -385,14 +503,23 @@ fn a_fill_goes_first_with_the_fill_it_meets() {
             "{name}: area {found} for {fills_area}"
         );
 
-        // The round of the rim stops in a step at the upright fill and
-        // runs out at its other end in the plane of the wall there.
+        // The round of the rim goes round the upright fill's arc and out
+        // through the wall beyond it, and stops at its other end in the
+        // plane of the wall there, which its section widens. The torus has
+        // the top radius of the fill's height.
         let name = format!("two fills and a round, radius {r}");
         let done =
             blend_edges(&body, &[upright, floor, rim], r).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(done.faces().count(), 15, "{name}");
-        assert_valid(&name, &done, fills - section * (3.0 - r));
-        let area = fills_area + strip * (3.0 - r) + 2.0 * section;
+        let (_, centroid) = spandrel(r);
+        let out = run_out(r);
+        let (torus, under) = turned(r, PI / 2.0);
+        let round = section * (3.0 - r) + section * PI / 2.0 * (r + centroid) + out.volume;
+        assert_valid(&name, &done, fills - round);
+        let area = fills_area + strip * (3.0 - r) + section - PI / 2.0 * r * r + torus - under
+            + out.blend
+            - out.level
+            - out.wall;
         let found = mass_properties(&done).unwrap().area;
         assert!(
             (found - area).abs() < 1e-9 * area,
@@ -432,10 +559,11 @@ fn a_fill_goes_first_with_the_fill_it_meets() {
 
 /// The fills at the feet of two walls of a boss swing round the corner
 /// between them, a quarter turn of their section about the upright edge
-/// there, and are made together though only one of them goes before a
-/// round: that of the upright edge at its other end.
+/// there. At the other end of one of them the upright edge is rounded too:
+/// it is the odd edge there and goes first, and the fill goes round the
+/// arc it leaves and into the wall beyond.
 #[test]
-fn fills_that_swing_round_a_corner_go_first_together() {
+fn fills_that_swing_round_a_corner_and_go_round_a_round() {
     let body = boss_on_a_block(PI / 2.0);
     let whole = mass_properties(&body).unwrap();
     let chosen = [
@@ -447,18 +575,34 @@ fn fills_that_swing_round_a_corner_go_first_together() {
         let name = format!("radius {r}");
         let done = blend_edges(&body, &chosen, r).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(done.faces().count(), 16, "{name}");
-        let (section, _) = spandrel(r);
+        let (section, centroid) = spandrel(r);
         let strip = PI * r / 2.0 - 2.0 * r;
+        let quarter = PI / 2.0;
+        let out = run_out(r);
+        let (torus, under) = turned(r, quarter);
         // The section turned a quarter about the edge: its first moment
         // about the edge is r^3 (5/6 - pi/4), and its arc's is
         // r^2 (pi/2 - 1); it covers a quarter disc of the block.
-        let swing = PI / 2.0 * r * r * r * (5.0 / 6.0 - PI / 4.0);
-        let volume = whole.volume + section * 7.0 + swing - section * (3.0 - r);
+        let swing = quarter * r * r * r * (5.0 / 6.0 - PI / 4.0);
+        let volume = whole.volume - section * 3.0
+            + section * (7.0 - r)
+            + swing
+            + section * quarter * (r + centroid)
+            + out.volume;
         assert_valid(&name, &done, volume);
-        let area = whole.area + strip * 7.0 + PI / 2.0 * r * r * (PI / 2.0 - 1.0)
+        // The round is as tall as its edge less the radius the torus has
+        // of it. One fill is the radius short of its edge and the other
+        // whole, and that one's section widens the wall at its far end.
+        let area = whole.area + quarter * r * (3.0 - r) - 2.0 * 3.0 * r
+            + strip * (7.0 - r)
+            + section
+            + quarter * r * r * (quarter - 1.0)
             - PI * r * r / 4.0
-            + 2.0 * section
-            + strip * (3.0 - r);
+            + torus
+            - under
+            + out.blend
+            - out.level
+            - out.wall;
         let found = mass_properties(&done).unwrap().area;
         assert!(
             (found - area).abs() < 1e-9 * area,

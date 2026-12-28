@@ -921,12 +921,14 @@ impl Sewing {
 /// as one run, round the odd edge's blend on a torus. An isolated mixed
 /// corner with an oblique end instead turns on a fitted surface.
 ///
-/// Where a convex edge and a concave one meet at a corner, turn a corner of
-/// the face between them, and the third edge there is not among the edges
-/// given, the concave edge is filled first. Its fill ends flat in the plane
-/// of the round's other face, and the round stops where its edge now ends,
-/// at the top of the fill, in a flat step square to the edge. A fill that
-/// meets one made first, where another edge is left sharp, is made with it.
+/// Where a convex edge and a concave one meet at such a corner and the third
+/// edge there is not among the edges given, the odd edge of the three is
+/// still blended first, whole. The other blend then goes round the arc it
+/// leaves and on past the end of the arc, turning about the arc's axis,
+/// until the wall beside the corner has cut it off. An edge that meets one
+/// made first and is like it, where another edge is left sharp, is made
+/// with it. A convex edge and a concave one that turn a corner of the face
+/// between them anywhere else are refused.
 ///
 /// Closed curved networks use fitted rolling strips and shared tangent-ball
 /// caps, including compatible vertices with four or more supports. Convex
@@ -1059,7 +1061,7 @@ fn blended(
     let usual = || {
         // The edges that go first for a reason of their own take with
         // them the like edges they meet, and those the ones they meet.
-        let mut ahead = fills_before_rounds(body, &chosen);
+        let mut ahead = BTreeSet::new();
         let mixed = loop {
             let mixed = mixed_corners(body, &chosen, radius, &ahead)?;
             let first: BTreeSet<EdgeId> = (mixed.iter().map(|m| m.primary))
@@ -1181,7 +1183,10 @@ fn staged(
     radius: f64,
 ) -> Result<Body, BlendError> {
     if let [corner] = corners {
-        if let Some(v) = corner.oblique.filter(|_| chosen.len() == 3) {
+        let whole = |v: &VertexId| {
+            chosen.len() == 3 && body.edges_at(*v).iter().all(|e| chosen.contains(e))
+        };
+        if let Some(v) = corner.oblique.filter(whole) {
             let edges: Vec<_> = chosen.iter().copied().collect();
             let rounds = [0, 1, 2].map(|i| {
                 let e = edges[i];
@@ -1315,7 +1320,9 @@ struct StagedCorner {
 }
 
 /// The corners at which one edge is blended ahead of the other two, given
-/// the edges that are blended `ahead` for a reason of their own.
+/// the edges that are blended `ahead` for a reason of their own. A corner
+/// with one of its three edges left sharp is among them when the odd edge
+/// is chosen: it goes first for the one other that is.
 fn mixed_corners(
     body: &Body,
     chosen: &BTreeSet<EdgeId>,
@@ -1337,7 +1344,8 @@ fn mixed_corners(
     }
     for vertex in vertices {
         let around = body.edges_at(vertex);
-        if around.len() != 3 || !around.iter().all(|e| chosen.contains(e)) {
+        let ours = around.iter().filter(|e| chosen.contains(e)).count();
+        if around.len() != 3 || ours < 2 {
             continue;
         }
         let mut all = Vec::with_capacity(3);
@@ -1356,13 +1364,20 @@ fn mixed_corners(
         }
         let convex = all.iter().filter(|h| h.convex).count();
         if convex == 0 || convex == 3 {
-            alike.push((vertex, around));
+            if ours == 3 {
+                alike.push((vertex, around));
+            }
             continue;
         }
         let k = (0..3)
             .find(|&k| all[k].convex == (convex == 1))
             .expect("one edge differs");
         let held = &all[k];
+        // Where one of the three is left sharp and it is the odd one, the
+        // other two are alike and meet as two like edges do anywhere.
+        if !chosen.contains(&held.edge) {
+            continue;
+        }
         let unsupported = |what| BlendError::Unsupported(held.edge, what);
         let Shape::Straight { ends } = held.shape else {
             unreachable!("checked to be straight");
@@ -1377,7 +1392,7 @@ fn mixed_corners(
             .ok_or(unsupported("a face with no normal"))?;
         let centre = position + there.to_centre(radius);
         for (i, other) in all.iter().enumerate() {
-            if i != k {
+            if i != k && chosen.contains(&other.edge) {
                 later.insert(other.edge);
             }
         }
@@ -1473,32 +1488,6 @@ fn unlike_at_a_corner(
         )),
         None => Ok(()),
     }
-}
-
-/// The fills that go before the rounds they turn a corner with.
-///
-/// A round and a fill that turn a corner of the face between them cannot
-/// be rolled side by side, as [unlike_at_a_corner] says. Where the third
-/// edge of the corner is left sharp the fill is made first. It ends flat in
-/// the plane of the round's other face, and leaves an arc there, at whose
-/// top the round's edge now ends: the round is then made on what is left
-/// of its edge and stops there, flat, level with the top of the fill.
-///
-/// A corner whose edges are all chosen is not one of these: it is a mixed
-/// corner, with an order of its own.
-fn fills_before_rounds(body: &Body, chosen: &BTreeSet<EdgeId>) -> BTreeSet<EdgeId> {
-    let mut rolled = BTreeMap::new();
-    for &edge in chosen {
-        match analyse(body, edge) {
-            Ok(held) => rolled.insert(edge, held),
-            Err(_) => return BTreeSet::new(),
-        };
-    }
-    (unlike_pairs(body, &rolled, &Stops::new()).into_iter())
-        .filter(|(vertex, _)| !body.edges_at(*vertex).iter().all(|e| chosen.contains(e)))
-        .flat_map(|(_, pair)| pair)
-        .filter(|edge| !rolled[edge].convex)
-        .collect()
 }
 
 /// The chosen edges that must go with those blended `first`: each meets one
@@ -2364,6 +2353,9 @@ fn arc_extension(
     let Shape::Arc { centre, axis, .. } = held.shape else {
         unreachable!()
     };
+    if let Some(turn) = turned_out(body, held, distances, vertex, leaving) {
+        return Ok(turn);
+    }
     let point = body.position(vertex);
     let mut exits = BTreeMap::new();
     for edge in body.edges_at(vertex) {
@@ -2425,6 +2417,78 @@ fn arc_extension(
         return Err(BlendError::TooLarge(held.edge));
     }
     Ok(turn)
+}
+
+/// How near to square to an arc, as a cosine, the plane it runs into smoothly
+/// may stand to it at its end.
+const SMOOTH: f64 = 1e-7;
+
+/// How far the blend of an arc turns on past one of its ends, where the arc
+/// runs smoothly into the plane of the one other face there and bends
+/// towards it: the rim of a wall round a corner that is filled, where the
+/// straight rim beyond is left sharp. The ball does not stop at the end of
+/// the arc. It turns on about the arc's axis, less and less of it within
+/// the wall, until the wall has cut all of it off: a round comes out
+/// through the wall, and a fill sinks into it. The angle is that at which
+/// the whole of the tool's section has passed the plane.
+///
+/// `None` where the arc bends away from the wall, so that the ball turned on
+/// would leave it: the blend stops at the end of the arc then, flat.
+fn turned_out(
+    body: &Body,
+    held: &Rolled,
+    distances: [f64; 2],
+    vertex: VertexId,
+    leaving: Vec3,
+) -> Option<f64> {
+    let Shape::Arc { centre, axis, .. } = held.shape else {
+        return None;
+    };
+    let point = body.position(vertex);
+    let others: BTreeSet<FaceId> = (body.edges_at(vertex).into_iter())
+        .flat_map(|e| body.faces_of_edge(e))
+        .filter(|f| !held.faces.contains(f))
+        .collect();
+    let mut others = others.into_iter();
+    let (Some(wall), None) = (others.next(), others.next()) else {
+        return None;
+    };
+    if !matches!(surface_of(body, wall), Some(Surface::Plane(_))) {
+        return None;
+    }
+    let out = outward(body, wall, point)?;
+    if out.dot(leaving).abs() > SMOOTH {
+        return None;
+    }
+    // A round has to come out in front of the wall and a fill to go in
+    // behind it.
+    let n = if held.convex { out } else { -out };
+    let radius = point.distance(centre);
+    let radial = (point - centre) / radius;
+    let a = n.dot(radial);
+    if a >= -FLAT {
+        return None;
+    }
+    let across = held.at(body, point)?.across_faces()?;
+    let near = 8.0 * body.res_linear();
+    let mut turn: f64 = 0.0;
+    for delta in [
+        Vec3::ZERO,
+        across[0] * distances[0],
+        across[1] * distances[1],
+    ] {
+        // A point of the section at the distance r from the axis is past
+        // the plane by r a cos t, less what its height along the axis and
+        // the vertex's own distance give, when the tool has turned by t.
+        let r = radius + delta.dot(radial);
+        let target = radius * a - delta.dot(axis) * n.dot(axis) + near;
+        let most = -r * a;
+        if r <= body.res_linear() || target >= most {
+            return None;
+        }
+        turn = turn.max(std::f64::consts::PI - (target / most).max(-1.0).acos());
+    }
+    (turn > 0.0 && turn < std::f64::consts::PI).then_some(turn)
 }
 
 /// Edges blended together because each carries on smoothly into the next.
@@ -2576,6 +2640,27 @@ fn chain_tool(
         for (index, end) in [(0, 0), (last, 1)] {
             let (edge, from, to) = chain.links[index];
             let vertex = if end == 0 { from } else { to };
+            if let Shape::Arc {
+                centre, axis, ends, ..
+            } = rolled[&edge].shape
+            {
+                // An arc that runs smoothly into a wall turns on until the
+                // wall has cut its blend off.
+                let held = &rolled[&edge];
+                let here = spans[index].points[end];
+                let Some(natural) = ahead_from(body, held, here) else {
+                    continue;
+                };
+                let leaving = if ends[0] == vertex { -natural } else { natural };
+                let reach = [held.reach(radius); 2];
+                if let Some(turn) = turned_out(body, held, reach, vertex, leaving) {
+                    let hub = centre + axis * (here - centre).dot(axis);
+                    let (sin, cos) = turn.sin_cos();
+                    let radial = here - hub;
+                    spans[index].points[end] = hub + radial * cos + leaving * (radial.norm() * sin);
+                }
+                continue;
+            }
             if !matches!(rolled[&edge].shape, Shape::Straight { .. }) {
                 continue;
             }

@@ -1374,25 +1374,41 @@ lying on each other back to back. Two such edges whose face turns the
 other way between them, more than half a turn, do not overlap and are
 left to end as they do alone.
 
-Where the third edge of that corner is left sharp, the fill is made
-first (`fills_before_rounds`), in the pass that the odd edges of mixed
-corners are made in. It ends flat in the plane of the round's other face
-and leaves an arc there, at whose top the round's edge now ends. The
-round is then made on what is left of its edge and stops at that end in
-a flat step, its own section square to the edge, level with the top of
-the fill: the fill is whole, the round is whole as far as it goes, and
-the corner under the step stays sharp beside the fill. This is a choice
-among shapes: Open CASCADE instead carries the round on over the fill in
-a patch, and its solid differs from this one by 0.12 to 0.13 of the
-radius cubed in volume at the corner of a wall and by about 0.3 at the
-foot of a boss. The round at the foot of a wall inside an L
-with the fill up its inside edge, the fill at the foot of a boss with
-the rounds of its upright edges at corners from 45 to 120 degrees, and
-the rim of a pocket with the fills inside its corners, are each exact in
-volume and area (`crates/model/tests/blend_mixed.rs`). A fill that would
-have to go first at one corner and second at another, as the even edge
-of a mixed corner of three, is refused, and so is a round that must go
-first for a mixed corner of its own.
+Where the third edge of that corner is left sharp, and the corner is one
+of three planes whose edges are straight, the two are made in turn
+(`mixed_corners`), in the order and to the shape Parasolid gives them.
+The edge that is the odd one of the three goes first and is made whole,
+as it is when asked for alone: the fill up the inside edge of an L under
+a round of its top, the round of an upright edge of a boss over a fill
+of its foot. It runs out through the face at the corner and leaves an
+arc there. The other is then made on what is left of its edge and goes
+on round that arc as a run does. Where the arc ends it runs smoothly
+into the wall beside the corner, and the blend does not stop there: the
+ball keeps turning about the arc's axis until the wall has cut off the
+whole of its section (`turned_out`), so the blend dies in the wall and
+has no flat end. At a quarter arc of radius R under a ball of radius r
+the section a turn t past the end of the arc lies R + r(1 - cos t) from
+the axis at its far side and is all behind the wall once that side has
+turned through acos(R / (R + r(1 - cos t))) of its own. An arc that
+ends so wherever it is rounded, alone or at the end of a run, runs out
+the same way: the rim of a hollow rounded on its own no longer stops
+square.
+
+Measured on an L and on a boss on a plate in one FeatureScript
+evaluation in Onshape (SOURCES.md), radius 5: the solids here agree with
+Parasolid's in volume and in area to nine figures and face for face.
+Open CASCADE carries the second blend over the first in a patch
+instead, 0.44 of the radius cubed from both, more at the L and less at
+the boss. The round at the top of a wall inside an L with the fill up
+its inside edge, the fill at the foot of a boss with the round of an
+upright edge at corners from 45 to 120 degrees, a boss and a pocket
+with an odd edge at both ends of another, and a fill that goes first
+with the fill it meets, are each held to volume and area worked out
+apart from the kernel, the run-out by quadrature
+(`crates/model/tests/blend_mixed.rs`). A corner that is not of three
+planes with straight edges is still refused, and so is one whose odd
+edge leaves no arc, where the faces do not meet square enough for it to
+run out through the third.
 
 An edge that goes first takes with it the like edges it meets where
 another edge is left sharp (`met_alike`), and those the ones they meet:
